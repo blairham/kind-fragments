@@ -1,0 +1,8 @@
+services:
+  {{ .Instance }}-1:
+    image: zookeeper:3.9
+    environment:
+      ZOO_TICK_TIME: {{ quote .With.tick_ms }}
+    healthcheck:
+      test: ["CMD", "zkServer.sh", "status"]
+      interval: 5s

@@ -1,0 +1,13 @@
+# A ZooKeeper ensemble of one, for kafka to coordinate through.
+schema: 1
+name: zookeeper
+description: Apache ZooKeeper, one node.
+inputs:
+  tick_ms:
+    type: int
+    default: 2000
+    description: The basic time unit, in milliseconds.
+outputs:
+  connect:
+    value: "{{ .Instance }}-1:2181"
+    description: The ensemble's connect string.

@@ -1,0 +1,47 @@
+name: Bug report
+description: Something kind-fragments got wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **If a render read the network, the environment,
+        the clock or a file outside the fragment it was given, that is a
+        security issue** -- report it privately through Security → Report a
+        vulnerability, not here.
+
+        Fragments and inputs can name hosts and credentials. Paste only what
+        reproduces the problem, and redact anything private.
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: "`kind-fragments version` and `kind-compose version`."
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - a render (the compose model a project gets)
+        - the layers (defaults, features, preset, patches, local, --set)
+        - requirements and outputs
+        - fragment.yml (the manifest schema)
+        - the check or pack command
+        - installing it (kind-compose's plugin registry)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The kind-compose command you ran, the fragment (its fragment.yml and template), and the kind-compose.yml that uses it, cut down to what shows the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output
+      description: kind-compose's output, or `kind-fragments check`'s. Redact anything private.
+      render: shell

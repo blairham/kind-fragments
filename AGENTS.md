@@ -1,0 +1,103 @@
+# AGENTS.md: kind-fragments
+
+Guidance for AI coding agents working in this repo. `CLAUDE.md` imports it.
+
+## Project overview
+
+kind-compose's fragments **source plugin**. kind-compose starts the binary through HashiCorp
+go-plugin (gRPC, `kind-compose/pkg/plugin.SourceHandshake`) and calls `Inspect` and `Render`; the
+contract is `proto/kindcompose/source/v1/source.proto` and `docs/design-fragments.md` in
+blairham/kind-compose. A render turns a project's `fragments:` (each a pinned, verified fragment
+layer) and its layered inputs into one compose model, its outputs and its provenance. Published as
+the plugin `blairham/kind-compose/source/fragments`. Module `github.com/blairham/kind-fragments`,
+Go 1.27.
+
+## Quick reference
+
+| | |
+| --- | --- |
+| `make build` | `build/kind-fragments` |
+| `make install` | `go install` it, for `check` and `pack` |
+| `make test` | `go test -race ./...` (Go only) |
+| `make docs` | regenerate `docs/cli.md` |
+
+## Structure
+
+- `cmd/kind-fragments/`: `main`, one line: `command.Main`.
+- `command/`: Nomad-style CLI (hashicorp/cli + go-flags + lipgloss): `check`, `pack`, `version`, and
+  `Main`, which serves the plugin when kind-compose's handshake cookie is set
+  (`LaunchedAsSource`) and runs the CLI otherwise. `plugin_test.go` serves the test binary itself
+  through kind-compose's real `OpenSource` and renders the packed `examples/`.
+- `internal/manifest/`: `fragment.yml`, read from the layer tar (`Read`, `Open`) or a file map
+  (`FromFiles`), decoded strictly and checked: names, input types and defaults, features' inputs,
+  requirements' `from` and `version`, outputs.
+- `internal/render/`: the renderer. `instances.go` builds the instance graph and layers each
+  instance's features and inputs, recording provenance; `render.go` renders each template in
+  dependency order, checks the model keeps to the instance's names, merges, and returns outputs;
+  `patch.go` applies `patches:`; `funcs.go` is the whole template function set.
+- `internal/server/`: the gRPC service, `Inspect` and `Render`.
+- `internal/yamlx/`: YAML read as YAML 1.2 (go.yaml.in/yaml/v3), as compose-go reads it.
+- `examples/`: `zookeeper` and `kafka` (which requires it), fixtures for the tests and the README.
+
+## Design decisions (accepted on kind-compose #41)
+
+- **Pure.** A render reads its request and the layers it names, nothing else; kind-compose caches on
+  that. So: Go `text/template` with `missingkey=error` and a **fixed function set** (`default`,
+  `required`, `quote`, `toYaml`, `indent`, `join`, `list`, `has`, `feature`), never sprig (`env`,
+  `now`, `randAlpha`). Every map is walked sorted; the model is marshaled with sorted keys
+  (`TestRenderIsDeterministic`). Adding a function is a design change: it must not reach the clock,
+  environment, network, filesystem or randomness.
+- **Layers, lowest first:** defaults < the requiring fragment's `with:` (an instance it made) <
+  features (an on feature's `with:`) < the project's `with:` < preset < local < cli. Feature state
+  is settled first, by the same order, so a feature's `with:` can apply. Provenance names each
+  layer (`defaults`, the requirer's address, `features`, `project`, `preset`, `local`, `cli`) under
+  `fragments.<instance>.with.<input>` and `.features.<name>`. **Patches** apply to the rendered
+  model last; a patched path's provenance is `fragment` then `patches`, and a patch to a service is
+  a warning on every render (a local fork).
+- **Requirements share or make.** A requirement uses the project's instance of the same fragment
+  address if there is one, else makes `<requirer>-<name>` (`_` as `-`). Requirements render first;
+  `.Requires.<name>.Instance` and `.Outputs.<output>` read them. A fragment already on the chain is
+  a cycle, whether shared or made (made ones would otherwise recurse forever). `from` resolves with
+  plugin-registry's own `address.Parse`, defaulting to the requirer's registry and namespace, as
+  the registry resolved it.
+- **Outputs are templates,** rendered with the compose template's data, returned keyed
+  `<instance>.<output>`; kind-compose interpolates them as `${FRAGMENT_<INSTANCE>_<OUTPUT>}`.
+- **An instance owns its names.** Every key under `services`, `volumes`, `networks`, `configs` and
+  `secrets` must be the instance name or start with `<instance>-`; two instances may not define one
+  key. Any other top-level key is refused here and by kind-compose.
+- **YAML 1.2.** sigs.k8s.io/yaml reads YAML 1.1, where `n`, `y`, `on`, `off`, `yes`, `no` are
+  booleans: an input named `n` or an environment variable `ON` would be renamed `false`/`true`.
+  Everything this repo reads goes through `internal/yamlx` (`TestYAML11BooleanKeysStayStrings`).
+- **`fragment.yml` names its requirements with a `version:`** because the registry records them from
+  `plugin-registry publish fragment -requires-fragment` flags, not from the tar. `pack` prints those
+  flags from `fragment.yml`, so the two cannot disagree; its tar is reproducible (sorted, no times,
+  owners or modes).
+
+## Conventions
+
+- Go, gofumpt, golangci-lint v2 via the pre-commit hook (never by hand); SPDX header on every `.go`
+  file.
+- The manifest schema is a contract with every published fragment. A new field is additive; a
+  changed meaning is `feat!:` and a new `schema:` number.
+
+## CI and release
+
+- CI, CodeQL, Scorecard and the synced config files come from **blairham/.github** (`repos.yml`
+  governs kind-fragments). Never hand-edit a synced file (`.golangci.yml`, `.pre-commit-config.yaml`,
+  `.gitleaks.toml`, `.yamllint.yml`, `.editorconfig`, `.github/renovate.json5`,
+  `.github/CODEOWNERS`, `codeql.yml`, `scorecard.yml`); change the baseline and re-sync.
+  `ci.yml`, `release.yml`, `release-please.yml`, `pr-title.yml` and `publish-plugin.yml` are this
+  repo's.
+- **release-please from the first commit**: the manifest starts empty and `initial-version: 0.0.0`
+  makes the first release `v0.0.0`. Merging its PR tags and calls `release.yml` (GoReleaser:
+  archives, signed checksums, provenance; no Homebrew formula, kind-compose fetches plugins through
+  its registry). `publish-plugin.yml` then publishes the archives as
+  `ghcr.io/blairham/kind-compose/source/fragments`, signed by that workflow at the tag, protocol 1.
+
+## Testing
+
+- `go test -race ./...` needs nothing but Go. The plugin test serves the test binary over real
+  go-plugin, so the handshake and gRPC are covered without kind-compose installed.
+- End to end with kind-compose: `kind-compose dev link` this build in place of the plugin, then
+  `kind-compose config` a project whose `fragments:` use fragments published to a local
+  `oci-layout://` mirror (`plugin-registry publish fragment -to=oci-layout:///...`).

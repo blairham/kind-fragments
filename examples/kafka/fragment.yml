@@ -1,0 +1,28 @@
+# A Kafka broker that coordinates through a zookeeper fragment.
+schema: 1
+name: kafka
+description: Apache Kafka, one broker.
+inputs:
+  topics:
+    type: list
+    default: []
+    description: Topics to create on start.
+  partitions:
+    type: int
+    default: 1
+    description: Partitions per topic.
+  heap:
+    type: string
+    default: 512m
+features:
+  ui:
+    description: A kafka-ui service beside the broker.
+requires:
+  zk:
+    from: kind-compose/fragment/zookeeper
+    version: "^3"
+    with: {tick_ms: 3000}
+outputs:
+  bootstrap:
+    value: "{{ .Instance }}-1:9092"
+    description: The broker's bootstrap address.

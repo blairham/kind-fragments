@@ -1,0 +1,27 @@
+services:
+  {{ .Instance }}-1:
+    image: confluentinc/cp-kafka:7.7.1
+    depends_on:
+      {{ .Requires.zk.Instance }}-1: {condition: service_healthy}
+    environment:
+      KAFKA_BROKER_ID: "1"
+      KAFKA_ZOOKEEPER_CONNECT: {{ .Requires.zk.Outputs.connect }}
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://{{ .Instance }}-1:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_NUM_PARTITIONS: {{ quote .With.partitions }}
+      KAFKA_HEAP_OPTS: {{ printf "-Xmx%s -Xms%s" .With.heap .With.heap | quote }}
+{{- if .With.topics }}
+      KAFKA_CREATE_TOPICS: {{ join "," .With.topics | quote }}
+{{- end }}
+    volumes:
+      - {{ .Instance }}-data:/var/lib/kafka/data
+{{- if feature "ui" }}
+  {{ .Instance }}-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    depends_on: [{{ .Instance }}-1]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: {{ .Instance }}
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: {{ .Instance }}-1:9092
+{{- end }}
+volumes:
+  {{ .Instance }}-data: {}
