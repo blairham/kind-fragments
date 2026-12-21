@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/blairham/kind-fragments/compare/v0.1.0...v0.2.0) (2026-12-21)
+
+
+### Added
+
+* each fragment versions and releases on its own ([#5](https://github.com/blairham/kind-fragments/issues/5)) ([42bba24](https://github.com/blairham/kind-fragments/commit/42bba2400022ea55cfee6c8c92af803695cb747f))
+
 ## [0.1.0](https://github.com/blairham/kind-fragments/compare/v0.0.0...v0.1.0) (2026-12-21)
 
 
