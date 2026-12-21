@@ -6,7 +6,7 @@ inputs:
   topics:
     type: list
     default: []
-    description: Topics to create on start.
+    description: Topics to create once the broker is up (a one-shot service, <instance>-topics).
   partitions:
     type: int
     default: 1

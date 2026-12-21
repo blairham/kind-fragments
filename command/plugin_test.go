@@ -72,7 +72,7 @@ func TestServesKindCompose(t *testing.T) {
 	model := string(resp.GetCompose())
 	for _, want := range []string{
 		"events-1:", "events-ui:", "events-zk-1:", "KAFKA_ZOOKEEPER_CONNECT: events-zk-1:2181",
-		`ZOO_TICK_TIME: "3000"`, `KAFKA_CREATE_TOPICS: orders`,
+		`ZOO_TICK_TIME: "3000"`, "events-topics:", `"orders" --partitions 1`,
 	} {
 		if !strings.Contains(model, want) {
 			t.Errorf("the model lacks %q:\n%s", want, model)
