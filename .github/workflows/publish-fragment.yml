@@ -1,0 +1,103 @@
+name: Publish fragment
+
+# Publishes a fragment's own release, <name>/vX.Y.Z, as
+# ghcr.io/blairham/kind-compose/fragment/<name> at X.Y.Z, so kind-compose
+# resolves, verifies and pins it (blairham/plugin-registry). release-please
+# versions each fragments/<name> on its own (release-please-config.json) and
+# creates that release. This runs on its published event, so it runs at the
+# tag, and its keyless signature names this workflow at
+# refs/tags/<name>/vX.Y.Z: a fragment's own tag, which the registry trusts for
+# that fragment and no other (plugin-registry 0.4.0). The plugin's own
+# releases, vX.Y.Z, are publish-plugin.yml's.
+#
+# To redo a publish, run it by hand on the tag (Use workflow from: the tag);
+# packing is reproducible, so publishing again only signs what is already
+# there.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-fragment-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The plugin-registry release that publishes; go.sum's checksum database
+  # pins its content.
+  PLUGIN_REGISTRY: github.com/blairham/plugin-registry/cmd/plugin-registry@v0.4.0
+  # Where fragments/<name> is published: $FRAGMENTS/<name>.
+  FRAGMENTS: blairham/kind-compose/fragment
+
+jobs:
+  publish:
+    name: Publish
+    # Only a fragment's own release; vX.Y.Z is the plugin's.
+    if: github.event_name != 'release' || !startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write # keyless signing, as this workflow at the tag
+    steps:
+      - name: The run is on a fragment's tag
+        id: tag
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$REF" =~ ^refs/tags/([a-z0-9][a-z0-9-]*)/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::run this on a fragment's release tag (<name>/vX.Y.Z), not $REF: the signature names the ref it ran on"
+            exit 1
+          fi
+          echo "name=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
+          echo "version=${BASH_REMATCH[2]}" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      # `pack`, built from this tag, writes the layer and the
+      # -requires-fragment flags its fragment.yml means.
+      - name: Pack, publish, sign and attach
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.tag.outputs.name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          dir="fragments/$NAME"
+          if [ ! -f "$dir/fragment.yml" ]; then
+            echo "::error::$dir/fragment.yml does not exist at this tag"
+            exit 1
+          fi
+          mkdir -p dist
+          go build -o dist/kind-fragments ./cmd/kind-fragments
+          read -ra requires <<<"$(dist/kind-fragments pack -o "dist/$NAME.tar" "$dir")"
+          go run "$PLUGIN_REGISTRY" publish fragment -to=ghcr.io \
+            -address="$FRAGMENTS/$NAME" -version="v$VERSION" -files="dist/$NAME.tar" "${requires[@]}"
+
+      # The index picks the version up on its schedule regardless; this only
+      # makes it immediate, so a failure here is a warning.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        continue-on-error: true
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: blairham
+          repositories: plugin-registry
+          permission-contents: write
+      - name: Rebuild the plugin index
+        if: steps.app.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api repos/blairham/plugin-registry/dispatches -f event_type=plugin-released

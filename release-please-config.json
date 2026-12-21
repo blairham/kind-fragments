@@ -58,6 +58,22 @@
     }
   ],
   "packages": {
-    ".": {}
+    ".": {
+      "exclude-paths": ["fragments"]
+    },
+    "fragments/kafka": {
+      "release-type": "simple",
+      "component": "kafka",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "last-release-sha": "52324dbe8a4750407f99c9c9480387464ffea136"
+    },
+    "fragments/zookeeper": {
+      "release-type": "simple",
+      "component": "zookeeper",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "last-release-sha": "52324dbe8a4750407f99c9c9480387464ffea136"
+    }
   }
 }

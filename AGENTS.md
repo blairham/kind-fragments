@@ -37,7 +37,7 @@ Go 1.27.
   `patch.go` applies `patches:`; `funcs.go` is the whole template function set.
 - `internal/server/`: the gRPC service, `Inspect` and `Render`.
 - `internal/yamlx/`: YAML read as YAML 1.2 (go.yaml.in/yaml/v3), as compose-go reads it.
-- `fragments/`: `zookeeper` and `kafka` (which requires it), published by `publish-plugin.yml` at every release, in lockstep with the plugin (see CI and release). Also the fixtures for the tests and the README.
+- `fragments/`: `zookeeper` and `kafka` (which requires it), each versioned and released on its own as `<name>/vX.Y.Z` and published by `publish-fragment.yml` (see CI and release). Also the fixtures for the tests and the README.
 
 ## Design decisions (accepted on kind-compose #41)
 
@@ -86,17 +86,24 @@ Go 1.27.
   governs kind-fragments). Never hand-edit a synced file (`.golangci.yml`, `.pre-commit-config.yaml`,
   `.gitleaks.toml`, `.yamllint.yml`, `.editorconfig`, `.github/renovate.json5`,
   `.github/CODEOWNERS`, `codeql.yml`, `scorecard.yml`); change the baseline and re-sync.
-  `ci.yml`, `release.yml`, `release-please.yml`, `pr-title.yml` and `publish-plugin.yml` are this
-  repo's.
+  `ci.yml`, `release.yml`, `release-please.yml`, `pr-title.yml`, `publish-plugin.yml` and
+  `publish-fragment.yml` are this repo's.
 - **release-please from the first commit**: the manifest starts empty and `initial-version: 0.0.0`
   makes the first release `v0.0.0`. Merging its PR tags and calls `release.yml` (GoReleaser:
   archives, signed checksums, provenance; no Homebrew formula, kind-compose fetches plugins through
   its registry). `publish-plugin.yml` then publishes the archives as
-  `ghcr.io/blairham/kind-compose/source/fragments`, signed by that workflow at the tag, protocol 1,
-  and then every `fragments/<name>` as `ghcr.io/blairham/kind-compose/fragment/<name>` at the same
-  version. The registry trusts a fragment only when `publish-plugin.yml` signed it at
-  `refs/tags/v<its version>`, so fragments published from here version in lockstep with the plugin;
-  a requirement between them is a range over that line (`^0`).
+  `ghcr.io/blairham/kind-compose/source/fragments`, signed by that workflow at the `vX.Y.Z` tag,
+  protocol 1.
+- **Each fragment is its own release-please component** (`fragments/<name>` in
+  `release-please-config.json`, `simple`, tagged `<name>/vX.Y.Z`), so a kafka fix releases kafka
+  alone. The root component excludes `fragments/`. The two started at 0.1.0, the version all three
+  shared until then, with `last-release-sha` at that release so the first per-fragment changelog
+  does not reach back through history. A fragment release's `published` event runs
+  `publish-fragment.yml`, which builds `pack` from the tag and publishes
+  `ghcr.io/blairham/kind-compose/fragment/<name>` at X.Y.Z, signed by that workflow at
+  `refs/tags/<name>/vX.Y.Z`: a fragment's own tag, which the registry trusts for that fragment
+  only (plugin-registry 0.4.0). `publish-plugin.yml` skips those releases. Versions 0.1.0 and
+  earlier were published in lockstep, signed at `v<version>`.
 
 ## Testing
 
