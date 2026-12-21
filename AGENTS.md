@@ -97,9 +97,10 @@ Go 1.27.
 - **Each fragment is its own release-please component** (`fragments/<name>` in
   `release-please-config.json`, `simple`, tagged `<name>/vX.Y.Z`), so a kafka fix releases kafka
   alone. The root component excludes `fragments/`. The two started at 0.1.0, the version all three
-  shared until then, with `last-release-sha` at that release so the first per-fragment changelog
-  does not reach back through history. A fragment release's `published` event runs
-  `publish-fragment.yml`, which builds `pack` from the tag and publishes
+  shared until then. There was no `<name>/v0.1.0` release for release-please to start from, so the
+  first per-fragment release (0.2.0) reads back through history and its changelog repeats work
+  0.1.0 already shipped. A per-package `last-release-sha` did not prevent that. A fragment
+  release's `published` event runs `publish-fragment.yml`, which builds `pack` from the tag and publishes
   `ghcr.io/blairham/kind-compose/fragment/<name>` at X.Y.Z, signed by that workflow at
   `refs/tags/<name>/vX.Y.Z`: a fragment's own tag, which the registry trusts for that fragment
   only (plugin-registry 0.4.0). `publish-plugin.yml` skips those releases. Versions 0.1.0 and
