@@ -20,7 +20,7 @@ features:
 requires:
   zk:
     from: kind-compose/fragment/zookeeper
-    version: "^3"
+    version: "^0"
     with: {tick_ms: 3000}
 outputs:
   bootstrap:

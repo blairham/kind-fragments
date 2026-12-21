@@ -28,6 +28,8 @@ env:
   # pins its content.
   PLUGIN_REGISTRY: github.com/blairham/plugin-registry/cmd/plugin-registry@v0.3.0
   ADDRESS: blairham/kind-compose/source/fragments
+  # Where fragments/<name> is published: $FRAGMENTS/<name>.
+  FRAGMENTS: blairham/kind-compose/fragment
   BINARY: kind-fragments
   # The plugin's archives among the release's assets (releases before the
   # registry also carry Homebrew bottles and a source tarball), as
@@ -109,6 +111,24 @@ jobs:
           done
           go run "$PLUGIN_REGISTRY" publish -to=ghcr.io -address="$ADDRESS" \
             -version="$TAG" -protocol="$PROTOCOL" "${args[@]}"
+
+      # The fragments in fragments/, at the release's version: the registry
+      # trusts a fragment signed by publish-plugin.yml at refs/tags/v<its
+      # version>, so they version in lockstep with the plugin. `pack`, the
+      # release's own binary, writes each layer and the -requires-fragment
+      # flags its fragment.yml means.
+      - name: Publish the fragments
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for dir in fragments/*/; do
+            name="$(basename "$dir")"
+            read -ra requires <<<"$(dist/linux-amd64/"$BINARY" pack -o "dist/$name.tar" "$dir")"
+            go run "$PLUGIN_REGISTRY" publish fragment -to=ghcr.io \
+              -address="$FRAGMENTS/$name" -version="$TAG" -files="dist/$name.tar" "${requires[@]}"
+          done
 
       # The index picks the version up on its schedule regardless; this only
       # makes it immediate, so a failure here is a warning.

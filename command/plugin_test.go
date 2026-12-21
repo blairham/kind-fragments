@@ -29,7 +29,7 @@ func TestServesKindCompose(t *testing.T) {
 	dir := t.TempDir()
 	layer := func(name string) string {
 		p := filepath.Join(dir, name+".tar")
-		if r := run(t, "pack", "-o", p, "../examples/"+name); r.code != 0 {
+		if r := run(t, "pack", "-o", p, "../fragments/"+name); r.code != 0 {
 			t.Fatalf("pack %s: %s", name, r.err)
 		}
 		return p

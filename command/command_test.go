@@ -121,8 +121,8 @@ func TestUsageErrors(t *testing.T) {
 		"pack, two dirs":        {"pack", "a", "b"},
 		"check, unknown flag":   {"check", "-nope", "x"},
 		"check, a missing dir":  {"check", filepath.Join(t.TempDir(), "none")},
-		"check, a bad -set":     {"check", "-set", "nope", "../examples/zookeeper"},
-		"check, a wrong type":   {"check", "-set", "tick_ms=x", "../examples/zookeeper"},
+		"check, a bad -set":     {"check", "-set", "nope", "../fragments/zookeeper"},
+		"check, a wrong type":   {"check", "-set", "tick_ms=x", "../fragments/zookeeper"},
 		"check, a bad manifest": {"check", writeFragment(t, "schema: 2\nname: z\n")},
 	}
 	for name, args := range cases {
@@ -144,12 +144,12 @@ func writeFragment(t *testing.T, manifest string) string {
 }
 
 func TestCheck(t *testing.T) {
-	r := run(t, "check", "-instance", "coord", "-set", "tick_ms=500", "../examples/zookeeper")
+	r := run(t, "check", "-instance", "coord", "-set", "tick_ms=500", "../fragments/zookeeper")
 	if r.code != 0 || !strings.Contains(r.out, "coord-1:") || !strings.Contains(r.out, `ZOO_TICK_TIME: "500"`) ||
 		!strings.Contains(r.out, "# coord.connect = coord-1:2181") {
 		t.Fatalf("check zookeeper: %d %s %s", r.code, r.out, r.err)
 	}
-	if r = run(t, "check", "../examples/kafka"); r.code != 0 || !strings.Contains(r.out, "it requires zk") {
+	if r = run(t, "check", "../fragments/kafka"); r.code != 0 || !strings.Contains(r.out, "it requires zk") {
 		t.Fatalf("check kafka: %d %s %s", r.code, r.out, r.err)
 	}
 }
@@ -157,11 +157,11 @@ func TestCheck(t *testing.T) {
 func TestPackIsReproducibleAndPrintsTheRequirements(t *testing.T) {
 	dir := t.TempDir()
 	a, b := filepath.Join(dir, "a.tar"), filepath.Join(dir, "b.tar")
-	r := run(t, "pack", "-o", a, "../examples/kafka")
-	if r.code != 0 || strings.TrimSpace(r.out) != "-requires-fragment=zk=kind-compose/fragment/zookeeper@^3" {
+	r := run(t, "pack", "-o", a, "../fragments/kafka")
+	if r.code != 0 || strings.TrimSpace(r.out) != "-requires-fragment=zk=kind-compose/fragment/zookeeper@^0" {
 		t.Fatalf("pack: %d %q %s", r.code, r.out, r.err)
 	}
-	run(t, "pack", "-o", b, "../examples/kafka")
+	run(t, "pack", "-o", b, "../fragments/kafka")
 	ab, err := os.ReadFile(a) //nolint:gosec // the test's own file
 	if err != nil {
 		t.Fatal(err)
