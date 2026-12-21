@@ -27,7 +27,7 @@ Go 1.27.
 - `command/`: Nomad-style CLI (hashicorp/cli + go-flags + lipgloss): `check`, `pack`, `version`, and
   `Main`, which serves the plugin when kind-compose's handshake cookie is set
   (`LaunchedAsSource`) and runs the CLI otherwise. `plugin_test.go` serves the test binary itself
-  through kind-compose's real `OpenSource` and renders the packed `examples/`.
+  through kind-compose's real `OpenSource` and renders the packed `fragments/`.
 - `internal/manifest/`: `fragment.yml`, read from the layer tar (`Read`, `Open`) or a file map
   (`FromFiles`), decoded strictly and checked: names, input types and defaults, features' inputs,
   requirements' `from` and `version`, outputs.
@@ -37,7 +37,7 @@ Go 1.27.
   `patch.go` applies `patches:`; `funcs.go` is the whole template function set.
 - `internal/server/`: the gRPC service, `Inspect` and `Render`.
 - `internal/yamlx/`: YAML read as YAML 1.2 (go.yaml.in/yaml/v3), as compose-go reads it.
-- `examples/`: `zookeeper` and `kafka` (which requires it), fixtures for the tests and the README.
+- `fragments/`: `zookeeper` and `kafka` (which requires it), published by `publish-plugin.yml` at every release, in lockstep with the plugin (see CI and release). Also the fixtures for the tests and the README.
 
 ## Design decisions (accepted on kind-compose #41)
 
@@ -92,7 +92,11 @@ Go 1.27.
   makes the first release `v0.0.0`. Merging its PR tags and calls `release.yml` (GoReleaser:
   archives, signed checksums, provenance; no Homebrew formula, kind-compose fetches plugins through
   its registry). `publish-plugin.yml` then publishes the archives as
-  `ghcr.io/blairham/kind-compose/source/fragments`, signed by that workflow at the tag, protocol 1.
+  `ghcr.io/blairham/kind-compose/source/fragments`, signed by that workflow at the tag, protocol 1,
+  and then every `fragments/<name>` as `ghcr.io/blairham/kind-compose/fragment/<name>` at the same
+  version. The registry trusts a fragment only when `publish-plugin.yml` signed it at
+  `refs/tags/v<its version>`, so fragments published from here version in lockstep with the plugin;
+  a requirement between them is a range over that line (`^0`).
 
 ## Testing
 

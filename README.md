@@ -40,7 +40,7 @@ was rendered and why.
 ## Writing a fragment
 
 A fragment is a directory with a `fragment.yml` and a compose template, `compose.yml.tmpl`
-([`examples/`](examples) has two):
+([`fragments/`](fragments) has the two this repository publishes, `blairham/kind-compose/fragment/zookeeper` and `kafka`):
 
 ```yaml
 # fragment.yml
