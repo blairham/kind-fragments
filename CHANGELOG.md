@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0](https://github.com/blairham/kind-fragments/compare/v0.0.0...v0.1.0) (2026-12-21)
+
+
+### Added
+
+* publish the zookeeper and kafka fragments with each release ([#2](https://github.com/blairham/kind-fragments/issues/2)) ([abebc81](https://github.com/blairham/kind-fragments/commit/abebc8133d56a8166a6b5e91ccf1ac5fbfce0742))
+
+
+### Fixed
+
+* the kafka fragment creates its topics, and reports when it is ready ([#4](https://github.com/blairham/kind-fragments/issues/4)) ([a8db93d](https://github.com/blairham/kind-fragments/commit/a8db93d03acbf8a7dea887fc1daed9c3cfaec030))
+
 ## 0.0.0 (2026-12-20)
 
 
