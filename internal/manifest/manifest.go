@@ -51,6 +51,9 @@ type Manifest struct {
 	Features map[string]Feature     `json:"features,omitempty"`
 	Requires map[string]Requirement `json:"requires,omitempty"`
 	Outputs  map[string]Output      `json:"outputs,omitempty"`
+	// Provides names the capabilities this fragment provides ("kafka"), each
+	// with the outputs it guarantees a requirer of that capability.
+	Provides map[string]Capability `json:"provides,omitempty"`
 	// Name is the fragment's own name, as its address ends.
 	Name string `json:"name"`
 	// Compose is the compose template, relative to the fragment's root.
@@ -87,6 +90,18 @@ type Requirement struct {
 	From     string   `json:"from"`
 	Version  string   `json:"version"`
 	Features []string `json:"features,omitempty"`
+	// Provides, when set, makes this a requirement of a capability: the
+	// project's instance that provides it satisfies it, whatever its
+	// fragment, and From is only the default provider. The requirer then
+	// reads only the outputs the provider guarantees for that capability.
+	Provides string `json:"provides,omitempty"`
+}
+
+// Capability is what a fragment guarantees for one capability it provides.
+type Capability struct {
+	// Outputs are the outputs a requirer of the capability may read; each is
+	// one of the fragment's outputs.
+	Outputs []string `json:"outputs"`
 }
 
 // Output is one value the fragment hands on: a template rendered with the
@@ -199,7 +214,11 @@ func (f *Fragment) check() error {
 		if m.Requires[n].Version == "" {
 			errs = append(errs, fmt.Errorf("requires.%s.version: is required", n))
 		}
+		if c := m.Requires[n].Provides; c != "" && !name.MatchString(c) {
+			errs = append(errs, fmt.Errorf("requires.%s.provides: %q: a name is a letter, then letters, digits or _", n, c))
+		}
 	}
+	errs = append(errs, checkProvides(m)...)
 	for _, n := range slices.Sorted(maps.Keys(m.Outputs)) {
 		errs = append(errs, checkName("outputs", n))
 		if m.Outputs[n].Value == "" {
@@ -207,6 +226,24 @@ func (f *Fragment) check() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// checkProvides checks each capability's name and that the outputs it
+// guarantees are the fragment's own.
+func checkProvides(m Manifest) []error {
+	var errs []error
+	for _, c := range slices.Sorted(maps.Keys(m.Provides)) {
+		errs = append(errs, checkName("provides", c))
+		if len(m.Provides[c].Outputs) == 0 {
+			errs = append(errs, fmt.Errorf("provides.%s.outputs: name at least one output", c))
+		}
+		for _, o := range m.Provides[c].Outputs {
+			if _, ok := m.Outputs[o]; !ok {
+				errs = append(errs, fmt.Errorf("provides.%s.outputs: %s is not one of the fragment's outputs", c, o))
+			}
+		}
+	}
+	return errs
 }
 
 func checkName(section, n string) error {
