@@ -100,6 +100,28 @@ stand-in, say), the project names one as an instance, `events: {target: aws, ser
 and it fills a requirement of any capability it provides. It renders no services, and its outputs
 are the target's values.
 
+A credential is never an output (`kind-compose config` prints outputs). A fragment hands one on as
+a **secret**, naming one of its own compose secrets, and a capability guarantees secrets as it does
+outputs:
+
+```yaml
+provides:
+  postgres: {outputs: [host, port, user], secrets: [password]}
+secrets:
+  password: {composeSecret: "{{ .Instance }}-password"}
+```
+
+A requirer reads `.Requires.<name>.Secrets.<secret>`, a reference that kind-compose's
+`x-kind-compose.secretEnv` takes as it is: `{composeSecret}` for a fragment's, `{secret, key}` for a
+target's Secret:
+
+```yaml
+    x-kind-compose:
+      secretEnv:
+        DATA_SOURCE_PASS:
+{{ toYaml .Requires.db.Secrets.password | indent 10 }}
+```
+
 Check it, then pack and publish it with [plugin-registry](https://github.com/blairham/plugin-registry):
 
 ```sh

@@ -73,6 +73,11 @@ Go 1.27.
   as a project instance for capability matching only (its `provides` is what the target declared),
   never for a requirement of a named fragment, which is matched by address and it has none. A
   preset, local file or CLI layer giving it inputs or features is refused, not dropped.
+- **Secrets (kind-compose #92).** A fragment's `secrets: {<name>: {composeSecret: <template>}}`
+  each name one of its own compose secrets (rendered after the model, which must define it), and
+  `provides.<cap>.secrets` lists the ones a capability guarantees. A target's come in the request
+  as `{secret, key}`. A template reads `.Requires.<r>.Secrets.<name>`, a map `secretEnv` takes as it
+  is, and only the guaranteed ones for a capability. Secrets never reach the outputs.
 - **Outputs are templates,** rendered with the compose template's data, returned keyed
   `<instance>.<output>`; kind-compose interpolates them as `${FRAGMENT_<INSTANCE>_<OUTPUT>}`.
 - **An instance owns its names.** Every key under `services`, `volumes`, `networks`, `configs` and

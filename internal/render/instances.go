@@ -48,6 +48,13 @@ type instance struct {
 	// provides is each capability the instance provides, with the outputs
 	// it guarantees: its fragment's provides:, or what its target declared.
 	provides map[string][]string
+	// providesSecrets is each capability's guaranteed secrets, as provides is
+	// its outputs.
+	providesSecrets map[string][]string
+	// secrets are its credentials as secretEnv takes them (kind-compose #92):
+	// {secret, key} for a target's, {composeSecret} for a fragment's, set
+	// when it renders.
+	secrets map[string]map[string]string
 	// target is set for an instance the target provides (kind-compose
 	// #84), which has no fragment: it renders nothing, and its outputs
 	// are the values the request gave.
@@ -126,15 +133,25 @@ func (g *graph) projectInstance(in *sourcev1.Instance) (*instance, error) {
 		i := &instance{
 			name: in.GetName(), target: "target " + p.GetTarget() + ": " + p.GetService(),
 			provides: map[string][]string{}, outputs: map[string]string{},
+			providesSecrets: map[string][]string{}, secrets: map[string]map[string]string{},
 		}
 		maps.Copy(i.outputs, p.GetOutputs())
+		for k, s := range p.GetSecrets() {
+			i.secrets[k] = map[string]string{"secret": s.GetSecret(), "key": s.GetKey()}
+		}
 		for c, guaranteed := range p.GetCapabilities() {
 			for _, o := range guaranteed.GetOutputs() {
 				if _, ok := i.outputs[o]; !ok {
 					return nil, fmt.Errorf("%s guarantees %s for %s and has no such output", i.where(), o, c)
 				}
 			}
+			for _, s := range guaranteed.GetSecrets() {
+				if _, ok := i.secrets[s]; !ok {
+					return nil, fmt.Errorf("%s guarantees secret %s for %s and has no such secret", i.where(), s, c)
+				}
+			}
 			i.provides[c] = guaranteed.GetOutputs()
+			i.providesSecrets[c] = guaranteed.GetSecrets()
 		}
 		return i, nil
 	}
@@ -147,9 +164,13 @@ func (g *graph) projectInstance(in *sourcev1.Instance) (*instance, error) {
 
 // fragmentInstance is an instance of the fragment f, at addr.
 func fragmentInstance(name, addr string, f *manifest.Fragment) *instance {
-	i := &instance{name: name, address: addr, frag: f, provides: map[string][]string{}}
+	i := &instance{
+		name: name, address: addr, frag: f,
+		provides: map[string][]string{}, providesSecrets: map[string][]string{},
+	}
 	for c, guaranteed := range f.Manifest.Provides {
 		i.provides[c] = guaranteed.Outputs
+		i.providesSecrets[c] = guaranteed.Secrets
 	}
 	return i
 }
