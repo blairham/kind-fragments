@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/blairham/kind-fragments/compare/v0.3.0...v0.4.0) (2026-12-22)
+
+
+### Added
+
+* **render:** render an instance a target provides ([#17](https://github.com/blairham/kind-fragments/issues/17)) ([6ee96b8](https://github.com/blairham/kind-fragments/commit/6ee96b87f8b97ba9982de9faa629c23e6d1a0f45))
+
 ## [0.3.0](https://github.com/blairham/kind-fragments/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
