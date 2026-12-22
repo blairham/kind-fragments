@@ -12,10 +12,10 @@ github.com/aymanbagabas/go-osc52/v2 v2.0.1 h1:HwpRHbFMcZLEVr42D4p7XBqjyuxQH5SMiE
 github.com/aymanbagabas/go-osc52/v2 v2.0.1/go.mod h1:uYgXzlJ7ZpABp8OJ+exZzJJhRNQ2ASbcXHWsFqH8hp8=
 github.com/bgentry/speakeasy v0.1.0 h1:ByYyxL9InA1OWqxJqqp2A5pYHUrCiAL6K3J+LKSsQkY=
 github.com/bgentry/speakeasy v0.1.0/go.mod h1:+zsyZBPWlz7T6j88CTgSN5bM796AkVf0kBD4zp0CCIs=
-github.com/blairham/kind-compose v0.9.1-0.20261220220812-ca0a9d9ad03f h1:kXKnzrQbAyzd5YQIvfQs672NCuy56FipHza5uaTd2Ws=
-github.com/blairham/kind-compose v0.9.1-0.20261220220812-ca0a9d9ad03f/go.mod h1:UExIIEgWlzCQs/ggVPqUHzAdH8vLiremfW3064bJJ9E=
-github.com/blairham/plugin-registry v0.3.0 h1:CODvRwYqKVc+X6iiRWg/AE7VVc1dhwZTIZ4UWcreaAg=
-github.com/blairham/plugin-registry v0.3.0/go.mod h1:zCnZGlXwe7Kh/tdB6QaqVIcjL/L/23rWzKOPyIMoZSE=
+github.com/blairham/kind-compose v0.12.2-0.20261222033409-4baf0c96b7d2 h1:lnnAJd7FbTfhRCbyuIDivdTOhO+rNWLsgwCGOuBAOsI=
+github.com/blairham/kind-compose v0.12.2-0.20261222033409-4baf0c96b7d2/go.mod h1:47TfMe5Tn+CViqrpknMncu2xTwCakpiZtB36tbmdfdA=
+github.com/blairham/plugin-registry v0.4.1 h1:RHTHdHjkh458LRDwrYGQSaojhAh1RpPvtxyww2EI87w=
+github.com/blairham/plugin-registry v0.4.1/go.mod h1:zCnZGlXwe7Kh/tdB6QaqVIcjL/L/23rWzKOPyIMoZSE=
 github.com/bufbuild/protocompile v0.14.1 h1:iA73zAf/fyljNjQKwYzUHD6AD4R8KMasmwa/FBatYVw=
 github.com/bufbuild/protocompile v0.14.1/go.mod h1:ppVdAIhbr2H8asPk6k4pY7t9zB1OU5DoEw9xY/FUi1c=
 github.com/charmbracelet/colorprofile v0.2.3-0.20250311203215-f60798e515dc h1:4pZI35227imm7yK2bGPcfpFEmuY1gc2YSTShr4iJBfs=

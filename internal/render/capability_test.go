@@ -61,9 +61,16 @@ var capabilityFragments = map[string]map[string]string{
 		"fragment.yml":     "schema: 1\nname: plain\noutputs:\n  bootstrap: {value: \"{{ .Instance }}-1:9092\"}\n",
 		"compose.yml.tmpl": "services:\n  {{ .Instance }}-1: {image: plain}\n",
 	},
-	"consumer":       consumer("kind-compose/fragment/broker", "bootstrap"),
-	"consumer-admin": consumer("kind-compose/fragment/broker", "admin"),
-	"consumer-plain": consumer("kind-compose/fragment/plain", "bootstrap"),
+	"consumer":           consumer("kind-compose/fragment/broker", "bootstrap"),
+	"consumer-admin":     consumer("kind-compose/fragment/broker", "admin"),
+	"consumer-plain":     consumer("kind-compose/fragment/plain", "bootstrap"),
+	"consumer-zookeeper": consumer("kind-compose/fragment/broker", "zookeeper"),
+	"consumer-by-fragment": {
+		"fragment.yml": "schema: 1\nname: consumer\nrequires:\n" +
+			"  broker: {from: kind-compose/fragment/broker, version: \"^1\"}\n",
+		"compose.yml.tmpl": "services:\n  {{ .Instance }}-1:\n    image: consumer\n" +
+			"    environment: {KAFKA: \"{{ .Requires.broker.Outputs.bootstrap }}\"}\n",
+	},
 }
 
 // capabilityRequest is a project whose app instance uses the consumer
@@ -179,5 +186,85 @@ func TestACapabilityRefuses(t *testing.T) {
 				t.Fatalf("err = %v, want one containing %q", err, tc.want)
 			}
 		})
+	}
+}
+
+// msk is events, an instance the aws target provides: kafka, guaranteeing
+// bootstrap, with zookeeper as an output it does not guarantee.
+func msk() *sourcev1.Instance {
+	return &sourcev1.Instance{Name: "events", Provided: &sourcev1.Provided{
+		Target: "aws", Service: "msk/events",
+		Capabilities: map[string]*sourcev1.Capability{"kafka": {Outputs: []string{"bootstrap"}}},
+		Outputs:      map[string]string{"bootstrap": "b-1.events:9092", "zookeeper": "z-1.events:2181"},
+	}}
+}
+
+// An instance the target provides fills a requirement of a capability it
+// provides, renders nothing, and hands on the values it was given.
+func TestATargetProvidedInstanceFillsACapability(t *testing.T) {
+	resp, m, err := renderCapability(t, capabilityRequest("consumer", msk()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := env(t, m, "app-1"); e["KAFKA"] != "b-1.events:9092" {
+		t.Fatalf("app reads %v, want the target's b-1.events:9092", e["KAFKA"])
+	}
+	services, ok := m["services"].(map[string]any)
+	if !ok || len(services) != 1 {
+		t.Fatalf("services = %v; want app-1 alone: the provided instance renders none, and no default is made", services)
+	}
+	if inst, layer := filledBy(t, resp); inst != "events" || layer != layerProject {
+		t.Fatalf("app's broker filled by %s from %s", inst, layer)
+	}
+	// Its outputs reach the project like any instance's, the unguaranteed
+	// one included: the project names that service on purpose.
+	if o := resp.GetOutputs(); o["events.bootstrap"] != "b-1.events:9092" || o["events.zookeeper"] != "z-1.events:2181" {
+		t.Fatalf("outputs = %v", o)
+	}
+}
+
+func TestATargetProvidedInstanceRefuses(t *testing.T) {
+	withLayer := func(req *sourcev1.RenderRequest) *sourcev1.RenderRequest {
+		req.Cli = &sourcev1.Cli{WithJson: map[string][]byte{"events": []byte(`{"a":1}`)}}
+		return req
+	}
+	bad := msk()
+	bad.Provided.Capabilities["kafka"].Outputs = []string{"admin"}
+	for _, tc := range []struct {
+		name string
+		req  *sourcev1.RenderRequest
+		want string
+	}{
+		{
+			// A requirement of the capability reads only bootstrap.
+			"an unguaranteed output", capabilityRequest("consumer-zookeeper", msk()),
+			`map has no entry for key "zookeeper"`,
+		},
+		{
+			"two providers, one of them the target's",
+			capabilityRequest("consumer", msk(), &sourcev1.Instance{Name: "queue", Address: brokerAddr}),
+			"instances events and queue all provide",
+		},
+		{"inputs from a layer", withLayer(capabilityRequest("consumer", msk())), "takes no inputs or features"},
+		{"a guarantee with no output", capabilityRequest("consumer", bad), "guarantees admin for kafka and has no such output"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, err := renderCapability(t, tc.req)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err = %v, want one containing %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// A requirement of a named fragment is never filled by an instance the
+// target provides: the default is made beside it.
+func TestATargetProvidedInstanceNeverFillsAFragmentRequirement(t *testing.T) {
+	_, m, err := renderCapability(t, capabilityRequest("consumer-by-fragment", msk()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := env(t, m, "app-1"); e["KAFKA"] != "app-broker-1:9092" {
+		t.Fatalf("app reads %v, want its own app-broker-1:9092", e["KAFKA"])
 	}
 }

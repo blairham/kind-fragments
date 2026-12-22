@@ -67,6 +67,11 @@ Go 1.27.
   Its template sees only the guaranteed outputs. The choice is recorded as provenance at
   `fragments.<instance>.requires.<name>` (`project` or `defaults`). The registry is untouched: the
   default provider is still the `-requires-fragment` the registry pins.
+- **Instances a target provides (kind-compose #84).** An `Instance` with `provided` has no fragment:
+  it renders nothing, requires nothing, and its outputs are the values the request gave. It counts
+  as a project instance for capability matching only (its `provides` is what the target declared),
+  never for a requirement of a named fragment, which is matched by address and it has none. A
+  preset, local file or CLI layer giving it inputs or features is refused, not dropped.
 - **Outputs are templates,** rendered with the compose template's data, returned keyed
   `<instance>.<output>`; kind-compose interpolates them as `${FRAGMENT_<INSTANCE>_<OUTPUT>}`.
 - **An instance owns its names.** Every key under `services`, `volumes`, `networks`, `configs` and
