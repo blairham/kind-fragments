@@ -44,8 +44,9 @@ was rendered and why.
 ## Writing a fragment
 
 A fragment is a directory with a `fragment.yml` and a compose template, `compose.yml.tmpl`
-([`fragments/`](fragments) has the ones this repository publishes, `blairham/kind-compose/fragment/zookeeper`, `kafka`, and
-`kafka-ui`, which requires the `kafka` capability rather than the kafka fragment):
+([`fragments/`](fragments) has the ones this repository publishes: `blairham/kind-compose/fragment/zookeeper`,
+`kafka`, `kafka-ui`, which requires the `kafka` capability rather than the kafka fragment, `postgres`,
+and `postgres-exporter`, which requires the `postgres` capability and reads its `password` secret):
 
 ```yaml
 # fragment.yml

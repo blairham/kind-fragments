@@ -1,0 +1,20 @@
+services:
+  {{ .Instance }}:
+    image: postgres:{{ .With.version }}-alpine
+    environment:
+      POSTGRES_USER: {{ quote .With.user }}
+      POSTGRES_DB: {{ quote .With.database }}
+      POSTGRES_PASSWORD_FILE: /run/secrets/{{ .Instance }}-password
+    secrets: [{{ .Instance }}-password]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", {{ quote .With.user }}, "-d", {{ quote .With.database }}]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - {{ .Instance }}-data:/var/lib/postgresql/data
+secrets:
+  {{ .Instance }}-password:
+    environment: {{ .With.password_env }}
+volumes:
+  {{ .Instance }}-data: {}

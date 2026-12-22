@@ -1,0 +1,12 @@
+services:
+  # No depends_on: the database may be a target's service, which is no
+  # compose service; the exporter reports pg_up 0 until it answers.
+  {{ .Instance }}:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_URI: {{ printf "%s:%s/%s?sslmode=%s" .Requires.db.Outputs.host .Requires.db.Outputs.port .With.database .With.sslmode | quote }}
+      DATA_SOURCE_USER: {{ quote .Requires.db.Outputs.user }}
+    x-kind-compose:
+      secretEnv:
+        DATA_SOURCE_PASS:
+{{ toYaml .Requires.db.Secrets.password | indent 10 }}
