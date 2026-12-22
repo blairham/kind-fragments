@@ -1,0 +1,12 @@
+services:
+  # No depends_on: the Kafka may be a target's service, which is no compose
+  # service; kafka-ui retries until its bootstrap answers.
+  {{ .Instance }}:
+    image: provectuslabs/kafka-ui:v0.7.2
+    environment:
+      KAFKA_CLUSTERS_0_NAME: {{ .Requires.kafka.Instance }}
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: {{ .Requires.kafka.Outputs.bootstrap | quote }}
+{{- if .With.publish }}
+    ports:
+      - "{{ .With.publish }}:8080"
+{{- end }}

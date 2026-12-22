@@ -67,6 +67,12 @@
       "include-component-in-tag": true,
       "tag-separator": "/"
     },
+    "fragments/kafka-ui": {
+      "release-type": "simple",
+      "component": "kafka-ui",
+      "include-component-in-tag": true,
+      "tag-separator": "/"
+    },
     "fragments/zookeeper": {
       "release-type": "simple",
       "component": "zookeeper",
