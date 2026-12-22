@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/blairham/kind-fragments/compare/v0.5.0...v0.6.0) (2026-12-22)
+
+
+### Added
+
+* postgres and postgres-exporter fragments ([#25](https://github.com/blairham/kind-fragments/issues/25)) ([e949eec](https://github.com/blairham/kind-fragments/commit/e949eec1600e31025fb54afbccd0dbc5a8aceb10)), closes [#24](https://github.com/blairham/kind-fragments/issues/24)
+* **render:** secrets for capabilities, as references never values ([#22](https://github.com/blairham/kind-fragments/issues/22)) ([1ece486](https://github.com/blairham/kind-fragments/commit/1ece486bc2fc5598b5310a2be9f35958a80c7a35)), closes [#21](https://github.com/blairham/kind-fragments/issues/21)
+
 ## [0.5.0](https://github.com/blairham/kind-fragments/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 
