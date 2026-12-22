@@ -6,6 +6,10 @@ instead of keeping a copy. A project names the fragments it uses in `kind-compos
 kind-compose hands them to this plugin, which renders them into ordinary compose services. The
 design is kind-compose's [`docs/design-fragments.md`](https://github.com/blairham/kind-compose/blob/main/docs/design-fragments.md).
 
+These are not the Compose specification's *fragments* (YAML anchors and aliases within one file). A
+kind-compose fragment is a published, versioned artifact that kind-compose resolves, verifies and
+pins.
+
 ## Using fragments
 
 You do not install this plugin; kind-compose fetches, verifies and pins it like any other:
