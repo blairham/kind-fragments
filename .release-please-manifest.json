@@ -1,1 +1,1 @@
-{".":"0.6.0","fragments/kafka":"0.3.0","fragments/zookeeper":"0.2.0","fragments/kafka-ui":"0.0.0","fragments/postgres":"0.0.0","fragments/postgres-exporter":"0.0.0"}
+{".":"0.6.1","fragments/kafka":"0.3.0","fragments/zookeeper":"0.2.0","fragments/kafka-ui":"0.0.0","fragments/postgres":"0.0.0","fragments/postgres-exporter":"0.0.1"}
