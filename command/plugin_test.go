@@ -216,7 +216,7 @@ func TestPostgresExporterFindsItsDatabase(t *testing.T) {
 			instances: []*sourcev1.Instance{{Name: "pe", Address: exporter}},
 			want: []string{
 				"pe-db:", "pe-db-password:", "POSTGRES_PASSWORD_FILE: /run/secrets/pe-db-password",
-				`DATA_SOURCE_URI: pe-db:5432/postgres?sslmode=disable`, "DATA_SOURCE_USER: postgres",
+				`DATA_SOURCE_URI: pe-db:5432/postgres?sslmode=prefer`, "DATA_SOURCE_USER: postgres",
 				"composeSecret: pe-db-password",
 			},
 		},
@@ -224,7 +224,7 @@ func TestPostgresExporterFindsItsDatabase(t *testing.T) {
 			name:      "the target's",
 			instances: []*sourcev1.Instance{{Name: "pe", Address: exporter}, rds},
 			want: []string{
-				"DATA_SOURCE_URI: orders.abc123.us-east-1.rds.amazonaws.com:5432/postgres?sslmode=disable",
+				"DATA_SOURCE_URI: orders.abc123.us-east-1.rds.amazonaws.com:5432/postgres?sslmode=prefer",
 				"DATA_SOURCE_USER: app", "secret: orders-rds", "key: POSTGRES_PASSWORD",
 			},
 			not: "pe-db",
