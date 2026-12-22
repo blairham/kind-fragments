@@ -28,7 +28,7 @@ concurrency:
 env:
   # The plugin-registry release that publishes; go.sum's checksum database
   # pins its content.
-  PLUGIN_REGISTRY: github.com/blairham/plugin-registry/cmd/plugin-registry@v0.4.0
+  PLUGIN_REGISTRY: github.com/blairham/plugin-registry/cmd/plugin-registry@v0.4.2
   # Where fragments/<name> is published: $FRAGMENTS/<name>.
   FRAGMENTS: blairham/kind-compose/fragment
 
