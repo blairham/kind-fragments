@@ -17,6 +17,9 @@ inputs:
 features:
   ui:
     description: A kafka-ui service beside the broker.
+provides:
+  kafka:
+    outputs: [bootstrap]
 requires:
   zk:
     from: kind-compose/fragment/zookeeper
