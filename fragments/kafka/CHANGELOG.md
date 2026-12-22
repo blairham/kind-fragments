@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/blairham/kind-fragments/compare/kafka/v0.2.0...kafka/v0.3.0) (2026-12-22)
+
+
+### Added
+
+* **kafka:** provide the kafka capability ([#13](https://github.com/blairham/kind-fragments/issues/13)) ([1fd7bb2](https://github.com/blairham/kind-fragments/commit/1fd7bb26ddf97ab846bc76fe15605ac852310c86))
+
 ## [0.2.0](https://github.com/blairham/kind-fragments/compare/kafka/v0.1.0...kafka/v0.2.0) (2026-12-21)
 
 
