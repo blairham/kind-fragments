@@ -61,6 +61,8 @@ requires:
   zk: {from: kind-compose/fragment/zookeeper, version: "^3", with: {tick_ms: 3000}}
 outputs:
   bootstrap: {value: "{{ .Instance }}-1:9092"}
+provides:
+  kafka: {outputs: [bootstrap]}              # a capability, and the outputs it guarantees
 compose: compose.yml.tmpl                    # the default
 ```
 
@@ -82,6 +84,15 @@ that requires it, an on feature's `with:`, the project's `with:`, the preset, `k
 then `--set`. `kind-compose fragments why fragments.<instance>.with.<input>` shows every layer that
 set one. A requirement shares the project's own instance of that fragment if it has one, and
 otherwise gets its own, named `<requirer>-<requirement>` (`events-zk`).
+
+A requirement can ask for a capability instead of one fragment:
+`broker: {provides: kafka, from: kind-compose/fragment/kafka, version: "^0"}`. Any project instance
+whose fragment `provides: kafka` fills it, so a project that runs another Kafka-compatible fragment
+swaps it in by naming its own instance; `from` is only the default provider, made when the project
+has none, and it must provide the capability too. Two project instances providing it is an error.
+The template then reads only the outputs the capability guarantees, so it works with any provider.
+`kind-compose fragments why fragments.<instance>.requires.<requirement>` shows which instance filled
+it: `project` for the project's own, `defaults` for one made.
 
 Check it, then pack and publish it with [plugin-registry](https://github.com/blairham/plugin-registry):
 

@@ -60,6 +60,13 @@ Go 1.27.
   a cycle, whether shared or made (made ones would otherwise recurse forever). `from` resolves with
   plugin-registry's own `address.Parse`, defaulting to the requirer's registry and namespace, as
   the registry resolved it.
+- **Capabilities (kind-compose #85).** `provides: {<capability>: {outputs: [...]}}` names what a
+  fragment provides and the outputs it guarantees, each one of its own outputs; there is no shared
+  definition of a capability. A requirement with `provides: <capability>` is filled by the project's
+  one instance providing it (two is an error), else by `from`, the default, which must provide it.
+  Its template sees only the guaranteed outputs. The choice is recorded as provenance at
+  `fragments.<instance>.requires.<name>` (`project` or `defaults`). The registry is untouched: the
+  default provider is still the `-requires-fragment` the registry pins.
 - **Outputs are templates,** rendered with the compose template's data, returned keyed
   `<instance>.<output>`; kind-compose interpolates them as `${FRAGMENT_<INSTANCE>_<OUTPUT>}`.
 - **An instance owns its names.** Every key under `services`, `volumes`, `networks`, `configs` and

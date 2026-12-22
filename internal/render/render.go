@@ -93,7 +93,7 @@ type required struct {
 func renderInstance(i *instance, model map[string]any, owner map[string]string) error {
 	d := data{Instance: i.name, With: i.with, Features: i.features, Requires: map[string]required{}}
 	for n, dep := range i.requires {
-		d.Requires[n] = required{Instance: dep.name, Outputs: dep.outputs}
+		d.Requires[n] = required{Instance: dep.name, Outputs: outputsFor(i, n, dep)}
 	}
 	where := i.name + " (" + i.frag.Manifest.Name + ")"
 	text, err := execute(i, "compose", string(i.frag.Template()), d)
@@ -118,6 +118,21 @@ func renderInstance(i *instance, model map[string]any, owner map[string]string) 
 		i.outputs[n] = v
 	}
 	return nil
+}
+
+// outputsFor is what i's requirement n may read of dep's outputs: all of
+// them, or for a requirement of a capability only those dep guarantees for
+// it, so a requirer never depends on what one provider happens to offer.
+func outputsFor(i *instance, n string, dep *instance) map[string]string {
+	c := i.frag.Manifest.Requires[n].Provides
+	if c == "" {
+		return dep.outputs
+	}
+	out := map[string]string{}
+	for _, o := range dep.frag.Manifest.Provides[c].Outputs {
+		out[o] = dep.outputs[o]
+	}
+	return out
 }
 
 // merge adds the section k of instance inst's model to model, refusing a

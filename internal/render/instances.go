@@ -56,12 +56,15 @@ type setting struct {
 // graph holds every instance a render makes, and the provenance of their
 // inputs and features.
 type graph struct {
-	req        *sourcev1.RenderRequest
-	fragments  map[string]*manifest.Fragment
-	byName     map[string]*instance
-	byAddress  map[string]*instance // the project's own, for sharing
-	provenance map[string][]setting
-	order      []*instance // requirements before what requires them
+	req       *sourcev1.RenderRequest
+	fragments map[string]*manifest.Fragment
+	byName    map[string]*instance
+	byAddress map[string]*instance // the project's own, for sharing
+	// byCapability is the project's own instances that provide each
+	// capability, for sharing by capability.
+	byCapability map[string][]*instance
+	provenance   map[string][]setting
+	order        []*instance // requirements before what requires them
 }
 
 // build makes the project's selected instances, and every instance their
@@ -70,7 +73,7 @@ func build(req *sourcev1.RenderRequest, fragments map[string]*manifest.Fragment)
 	g := &graph{
 		req: req, fragments: fragments,
 		byName: map[string]*instance{}, byAddress: map[string]*instance{},
-		provenance: map[string][]setting{},
+		byCapability: map[string][]*instance{}, provenance: map[string][]setting{},
 	}
 	selected, err := g.selected()
 	if err != nil {
@@ -87,6 +90,9 @@ func build(req *sourcev1.RenderRequest, fragments map[string]*manifest.Fragment)
 		g.byName[i.name] = i
 		if _, dup := g.byAddress[i.address]; !dup {
 			g.byAddress[i.address] = i
+		}
+		for c := range f.Manifest.Provides {
+			g.byCapability[c] = append(g.byCapability[c], i)
 		}
 	}
 	for _, in := range req.GetInstances() {
@@ -157,10 +163,51 @@ func (g *graph) visit(i *instance, path []*instance) error {
 	return nil
 }
 
-// requirement is the instance that satisfies i's requirement n: the
-// project's own instance of that fragment if it has one, else one made for
-// i, named <i>-<n>.
+// requirement is the instance that satisfies i's requirement n. For a
+// requirement of a capability, that is the project's one instance providing
+// it, if there is one. Otherwise it is the project's own instance of the
+// fragment the requirement names, else one made for i, named <i>-<n>; for a
+// capability that fragment is the default provider and must provide it.
 func (g *graph) requirement(i *instance, n string) (*instance, error) {
+	c := i.frag.Manifest.Requires[n].Provides
+	if c == "" {
+		return g.byFragment(i, n)
+	}
+	switch providers := g.byCapability[c]; len(providers) {
+	case 0:
+	case 1:
+		g.note(i, "requires."+n, layerProject, providers[0].name)
+		return providers[0], nil
+	default:
+		names := make([]string, 0, len(providers))
+		for _, p := range providers {
+			names = append(names, p.name)
+		}
+		slices.Sort(names)
+		return nil, fmt.Errorf("%s requires %s (as %s), which instances %s all provide: keep one",
+			i.name, c, n, strings.Join(names, " and "))
+	}
+	dep, err := g.byFragment(i, n)
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := dep.frag.Manifest.Provides[c]; !ok {
+		return nil, fmt.Errorf("%s requires %s (as %s), and its default, %s, does not provide it",
+			i.name, c, n, dep.address)
+	}
+	// The default made for i, or the project's own instance of it.
+	layer := layerDefaults
+	if dep.madeBy == "" {
+		layer = layerProject
+	}
+	g.note(i, "requires."+n, layer, dep.name)
+	return dep, nil
+}
+
+// byFragment is the instance of the fragment i's requirement n names: the
+// project's own instance of it if it has one, else one made for i, named
+// <i>-<n>.
+func (g *graph) byFragment(i *instance, n string) (*instance, error) {
 	r := i.frag.Manifest.Requires[n]
 	self, err := address.Parse(i.address, address.Defaults{})
 	if err != nil {
