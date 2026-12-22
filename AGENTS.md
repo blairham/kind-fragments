@@ -37,7 +37,8 @@ Go 1.27.
   `patch.go` applies `patches:`; `funcs.go` is the whole template function set.
 - `internal/server/`: the gRPC service, `Inspect` and `Render`.
 - `internal/yamlx/`: YAML read as YAML 1.2 (go.yaml.in/yaml/v3), as compose-go reads it.
-- `fragments/`: `zookeeper` and `kafka` (which requires it), each versioned and released on its own as `<name>/vX.Y.Z` and published by `publish-fragment.yml` (see CI and release). Also the fixtures for the tests and the README.
+- `fragments/`: `zookeeper`, `kafka` (which requires it), and `kafka-ui` (which requires the
+  `kafka` capability, defaulting to `kafka`: the check for kind-compose #84 and #85), each versioned and released on its own as `<name>/vX.Y.Z` and published by `publish-fragment.yml` (see CI and release). Also the fixtures for the tests and the README.
 
 ## Design decisions (accepted on kind-compose #41)
 

@@ -1,0 +1,20 @@
+# kafka-ui over any Kafka: it requires the kafka capability, so the project's
+# own Kafka-compatible instance fills it (a kafka fragment, or a target's MSK
+# stand-in), and with none it makes a kafka of its own.
+schema: 1
+name: kafka-ui
+description: kafka-ui, a web UI for one Kafka cluster.
+inputs:
+  publish:
+    type: int
+    default: 0
+    description: A host port to publish the UI on (its port 8080); 0 publishes none.
+requires:
+  kafka:
+    provides: kafka
+    from: kind-compose/fragment/kafka
+    version: "^0.3"
+outputs:
+  url:
+    value: "http://{{ .Instance }}:8080"
+    description: The UI's address inside the project.
