@@ -3,8 +3,8 @@ module github.com/blairham/kind-fragments
 go 1.27.5
 
 require (
-	github.com/blairham/kind-compose v0.9.1-0.20261220220812-ca0a9d9ad03f
-	github.com/blairham/plugin-registry v0.3.0
+	github.com/blairham/kind-compose v0.12.2-0.20261222033409-4baf0c96b7d2
+	github.com/blairham/plugin-registry v0.4.1
 	github.com/charmbracelet/lipgloss v1.1.0
 	github.com/hashicorp/cli v1.1.7
 	github.com/jessevdk/go-flags v1.6.1

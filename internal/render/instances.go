@@ -45,6 +45,21 @@ type instance struct {
 	// madeBy is the instance whose requirement made this one; empty for
 	// the project's own.
 	madeBy string
+	// provides is each capability the instance provides, with the outputs
+	// it guarantees: its fragment's provides:, or what its target declared.
+	provides map[string][]string
+	// target is set for an instance the target provides (kind-compose
+	// #84), which has no fragment: it renders nothing, and its outputs
+	// are the values the request gave.
+	target string
+}
+
+// where names i in errors.
+func (i *instance) where() string {
+	if i.target != "" {
+		return i.name + " (" + i.target + ")"
+	}
+	return i.name + " (" + i.frag.Manifest.Name + ")"
 }
 
 // setting is one layer's value for one path, for provenance.
@@ -82,16 +97,15 @@ func build(req *sourcev1.RenderRequest, fragments map[string]*manifest.Fragment)
 	// The project's own instances first, so a requirement shares one of
 	// them, whichever order they come in.
 	for _, in := range req.GetInstances() {
-		f, ok := fragments[in.GetAddress()]
-		if !ok {
-			return nil, fmt.Errorf("instance %s: fragment %s is not in the request", in.GetName(), in.GetAddress())
+		i, err := g.projectInstance(in)
+		if err != nil {
+			return nil, err
 		}
-		i := &instance{name: in.GetName(), address: in.GetAddress(), frag: f}
 		g.byName[i.name] = i
-		if _, dup := g.byAddress[i.address]; !dup {
+		if _, dup := g.byAddress[i.address]; !dup && i.address != "" {
 			g.byAddress[i.address] = i
 		}
-		for c := range f.Manifest.Provides {
+		for _, c := range slices.Sorted(maps.Keys(i.provides)) {
 			g.byCapability[c] = append(g.byCapability[c], i)
 		}
 	}
@@ -103,6 +117,41 @@ func build(req *sourcev1.RenderRequest, fragments map[string]*manifest.Fragment)
 		}
 	}
 	return g, nil
+}
+
+// projectInstance is one of the request's instances: of a pinned fragment,
+// or one the target provides.
+func (g *graph) projectInstance(in *sourcev1.Instance) (*instance, error) {
+	if p := in.GetProvided(); p != nil {
+		i := &instance{
+			name: in.GetName(), target: "target " + p.GetTarget() + ": " + p.GetService(),
+			provides: map[string][]string{}, outputs: map[string]string{},
+		}
+		maps.Copy(i.outputs, p.GetOutputs())
+		for c, guaranteed := range p.GetCapabilities() {
+			for _, o := range guaranteed.GetOutputs() {
+				if _, ok := i.outputs[o]; !ok {
+					return nil, fmt.Errorf("%s guarantees %s for %s and has no such output", i.where(), o, c)
+				}
+			}
+			i.provides[c] = guaranteed.GetOutputs()
+		}
+		return i, nil
+	}
+	f, ok := g.fragments[in.GetAddress()]
+	if !ok {
+		return nil, fmt.Errorf("instance %s: fragment %s is not in the request", in.GetName(), in.GetAddress())
+	}
+	return fragmentInstance(in.GetName(), in.GetAddress(), f), nil
+}
+
+// fragmentInstance is an instance of the fragment f, at addr.
+func fragmentInstance(name, addr string, f *manifest.Fragment) *instance {
+	i := &instance{name: name, address: addr, frag: f, provides: map[string][]string{}}
+	for c, guaranteed := range f.Manifest.Provides {
+		i.provides[c] = guaranteed.Outputs
+	}
+	return i
 }
 
 // selected are the instances the preset runs; every one without a preset,
@@ -133,7 +182,7 @@ func (g *graph) visit(i *instance, path []*instance) error {
 	// A fragment already on the path is a cycle, whether the requirement
 	// shares that instance or would make another of the same fragment.
 	for _, p := range path {
-		if p == i || p.address == i.address {
+		if p == i || (p.address != "" && p.address == i.address) {
 			names := make([]string, 0, len(path)+1)
 			for _, q := range path {
 				names = append(names, q.name)
@@ -146,6 +195,14 @@ func (g *graph) visit(i *instance, path []*instance) error {
 	}
 	path = append(path, i)
 	i.requires = map[string]*instance{}
+	if i.target != "" {
+		// Provided: it requires nothing and takes no inputs or features.
+		if err := g.refuseLayers(i); err != nil {
+			return err
+		}
+		g.order = append(g.order, i)
+		return nil
+	}
 	for _, n := range slices.Sorted(maps.Keys(i.frag.Manifest.Requires)) {
 		dep, err := g.requirement(i, n)
 		if err != nil {
@@ -191,7 +248,7 @@ func (g *graph) requirement(i *instance, n string) (*instance, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := dep.frag.Manifest.Provides[c]; !ok {
+	if _, ok := dep.provides[c]; !ok {
 		return nil, fmt.Errorf("%s requires %s (as %s), and its default, %s, does not provide it",
 			i.name, c, n, dep.address)
 	}
@@ -234,7 +291,8 @@ func (g *graph) byFragment(i *instance, n string) (*instance, error) {
 		return nil, fmt.Errorf("%s's requirement %s would be instance %s, which is already %s's",
 			i.name, n, name, made.address)
 	}
-	made := &instance{name: name, address: addr, frag: f, madeBy: i.name}
+	made := fragmentInstance(name, addr, f)
+	made.madeBy = i.name
 	g.byName[name] = made
 	return made, nil
 }
@@ -246,6 +304,27 @@ func (g *graph) layer(i *instance) error {
 		return err
 	}
 	return g.layerInputs(i)
+}
+
+// refuseLayers refuses inputs or features any layer gives i, an instance
+// the target provides: it has none, and silently dropping them would hide
+// a mistake. kind-compose.yml cannot give them; a preset, the local file
+// and --set or --feature can.
+func (g *graph) refuseLayers(i *instance) error {
+	for _, l := range []struct {
+		layer    string
+		with     []byte
+		features []string
+	}{
+		{layerPreset, g.req.GetPreset().GetWithJson()[i.name], g.req.GetPreset().GetFeatures()[i.name].GetFeatures()},
+		{layerLocal, g.req.GetLocal().GetWithJson()[i.name], g.req.GetLocal().GetFeatures()[i.name].GetFeatures()},
+		{layerCLI, g.req.GetCli().GetWithJson()[i.name], g.req.GetCli().GetFeatures()[i.name].GetFeatures()},
+	} {
+		if len(l.with) > 0 || len(l.features) > 0 {
+			return fmt.Errorf("%s: %s is provided by its target, and takes no inputs or features", l.layer, i.where())
+		}
+	}
+	return nil
 }
 
 // toggles is one layer's feature toggles for i: +name or -name.

@@ -94,6 +94,11 @@ The template then reads only the outputs the capability guarantees, so it works 
 `kind-compose fragments why fragments.<instance>.requires.<requirement>` shows which instance filled
 it: `project` for the project's own, `defaults` for one made.
 
+The provider can also be the target's. On a target whose provider declares services (kind-aws's MSK
+stand-in, say), the project names one as an instance, `events: {target: aws, service: msk/events}`,
+and it fills a requirement of any capability it provides. It renders no services, and its outputs
+are the target's values.
+
 Check it, then pack and publish it with [plugin-registry](https://github.com/blairham/plugin-registry):
 
 ```sh

@@ -91,11 +91,14 @@ type required struct {
 // renderInstance renders i's compose template and outputs, checks the model
 // keeps to i's names, and adds it to model.
 func renderInstance(i *instance, model map[string]any, owner map[string]string) error {
+	if i.target != "" {
+		return nil // the target provides it: no model, and its outputs are given
+	}
 	d := data{Instance: i.name, With: i.with, Features: i.features, Requires: map[string]required{}}
 	for n, dep := range i.requires {
 		d.Requires[n] = required{Instance: dep.name, Outputs: outputsFor(i, n, dep)}
 	}
-	where := i.name + " (" + i.frag.Manifest.Name + ")"
+	where := i.where()
 	text, err := execute(i, "compose", string(i.frag.Template()), d)
 	if err != nil {
 		return fmt.Errorf("%s: %w", where, err)
@@ -129,7 +132,7 @@ func outputsFor(i *instance, n string, dep *instance) map[string]string {
 		return dep.outputs
 	}
 	out := map[string]string{}
-	for _, o := range dep.frag.Manifest.Provides[c].Outputs {
+	for _, o := range dep.provides[c] {
 		out[o] = dep.outputs[o]
 	}
 	return out
