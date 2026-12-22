@@ -84,7 +84,10 @@ type data struct {
 
 // required is what a template sees of one requirement.
 type required struct {
-	Outputs  map[string]string
+	Outputs map[string]string
+	// Secrets are its credentials by name, each a map secretEnv takes as it
+	// is: {composeSecret} or {secret, key} (kind-compose #92).
+	Secrets  map[string]map[string]string
 	Instance string
 }
 
@@ -96,7 +99,7 @@ func renderInstance(i *instance, model map[string]any, owner map[string]string) 
 	}
 	d := data{Instance: i.name, With: i.with, Features: i.features, Requires: map[string]required{}}
 	for n, dep := range i.requires {
-		d.Requires[n] = required{Instance: dep.name, Outputs: outputsFor(i, n, dep)}
+		d.Requires[n] = required{Instance: dep.name, Outputs: outputsFor(i, n, dep), Secrets: secretsFor(i, n, dep)}
 	}
 	where := i.where()
 	text, err := execute(i, "compose", string(i.frag.Template()), d)
@@ -120,6 +123,28 @@ func renderInstance(i *instance, model map[string]any, owner map[string]string) 
 		}
 		i.outputs[n] = v
 	}
+	return renderSecrets(i, m, d)
+}
+
+// renderSecrets renders each of i's secrets: the compose secret it names must
+// be one the instance's own model defines, which kind-compose then renders
+// and resolves for secretEnv.
+func renderSecrets(i *instance, m map[string]any, d data) error {
+	i.secrets = map[string]map[string]string{}
+	defined, ok := m["secrets"].(map[string]any)
+	if !ok {
+		defined = nil // no secrets section: every secret is undefined
+	}
+	for _, n := range slices.Sorted(maps.Keys(i.frag.Manifest.Secrets)) {
+		v, err := execute(i, "secrets."+n, i.frag.Manifest.Secrets[n].ComposeSecret, d)
+		if err != nil {
+			return fmt.Errorf("%s: %w", i.where(), err)
+		}
+		if _, ok := defined[v]; !ok {
+			return fmt.Errorf("%s: secrets.%s names compose secret %q, which its model does not define", i.where(), n, v)
+		}
+		i.secrets[n] = map[string]string{"composeSecret": v}
+	}
 	return nil
 }
 
@@ -134,6 +159,20 @@ func outputsFor(i *instance, n string, dep *instance) map[string]string {
 	out := map[string]string{}
 	for _, o := range dep.provides[c] {
 		out[o] = dep.outputs[o]
+	}
+	return out
+}
+
+// secretsFor is what i's requirement n may read of dep's secrets, as
+// outputsFor is for its outputs.
+func secretsFor(i *instance, n string, dep *instance) map[string]map[string]string {
+	c := i.frag.Manifest.Requires[n].Provides
+	if c == "" {
+		return dep.secrets
+	}
+	out := map[string]map[string]string{}
+	for _, s := range dep.providesSecrets[c] {
+		out[s] = dep.secrets[s]
 	}
 	return out
 }

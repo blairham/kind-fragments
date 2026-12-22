@@ -51,6 +51,9 @@ type Manifest struct {
 	Features map[string]Feature     `json:"features,omitempty"`
 	Requires map[string]Requirement `json:"requires,omitempty"`
 	Outputs  map[string]Output      `json:"outputs,omitempty"`
+	// Secrets are the credentials it hands on (kind-compose #92), each one of its
+	// own compose secrets: a reference, never a value.
+	Secrets map[string]Secret `json:"secrets,omitempty"`
 	// Provides names the capabilities this fragment provides ("kafka"), each
 	// with the outputs it guarantees a requirer of that capability.
 	Provides map[string]Capability `json:"provides,omitempty"`
@@ -102,6 +105,9 @@ type Capability struct {
 	// Outputs are the outputs a requirer of the capability may read; each is
 	// one of the fragment's outputs.
 	Outputs []string `json:"outputs"`
+	// Secrets are the secrets a requirer may read; each is one of the
+	// fragment's secrets.
+	Secrets []string `json:"secrets,omitempty"`
 }
 
 // Output is one value the fragment hands on: a template rendered with the
@@ -109,6 +115,13 @@ type Capability struct {
 type Output struct {
 	Value       string `json:"value"`
 	Description string `json:"description,omitempty"`
+}
+
+// Secret is one credential the fragment hands on: ComposeSecret is a template,
+// rendered as an output is, naming one of the instance's own compose secrets.
+type Secret struct {
+	ComposeSecret string `json:"composeSecret"`
+	Description   string `json:"description,omitempty"`
 }
 
 // Fragment is a read fragment: its manifest and its files.
@@ -241,6 +254,17 @@ func checkProvides(m Manifest) []error {
 			if _, ok := m.Outputs[o]; !ok {
 				errs = append(errs, fmt.Errorf("provides.%s.outputs: %s is not one of the fragment's outputs", c, o))
 			}
+		}
+		for _, s := range m.Provides[c].Secrets {
+			if _, ok := m.Secrets[s]; !ok {
+				errs = append(errs, fmt.Errorf("provides.%s.secrets: %s is not one of the fragment's secrets", c, s))
+			}
+		}
+	}
+	for _, n := range slices.Sorted(maps.Keys(m.Secrets)) {
+		errs = append(errs, checkName("secrets", n))
+		if m.Secrets[n].ComposeSecret == "" {
+			errs = append(errs, fmt.Errorf("secrets.%s.composeSecret: is required", n))
 		}
 	}
 	return errs
