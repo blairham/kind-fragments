@@ -1,0 +1,25 @@
+# Prometheus's postgres exporter over any PostgreSQL: it requires the postgres
+# capability, so the project's own instance fills it (a postgres fragment, or a
+# target's RDS stand-in), and with none it makes a postgres of its own. The
+# password reaches it through x-kind-compose.secretEnv, never as a value.
+schema: 1
+name: postgres-exporter
+description: Prometheus's postgres exporter, for one PostgreSQL server.
+inputs:
+  database:
+    type: string
+    default: postgres
+    description: The database the exporter connects to.
+  sslmode:
+    type: string
+    default: disable
+    description: libpq's sslmode for the connection (disable, require, verify-ca, verify-full).
+requires:
+  db:
+    provides: postgres
+    from: kind-compose/fragment/postgres
+    version: "^0.0"
+outputs:
+  metrics:
+    value: "http://{{ .Instance }}:9187/metrics"
+    description: The exporter's metrics endpoint inside the project.

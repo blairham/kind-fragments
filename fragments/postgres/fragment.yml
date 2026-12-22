@@ -1,0 +1,41 @@
+# PostgreSQL, one server. It provides the postgres capability; its password is
+# a secret (kind-compose #92), a compose secret read from the environment
+# variable password_env names, so the value never enters the model.
+schema: 1
+name: postgres
+description: PostgreSQL, one server.
+inputs:
+  version:
+    type: string
+    default: "17"
+    description: The postgres image tag (a major version).
+  user:
+    type: string
+    default: postgres
+    description: The superuser postgres creates.
+  database:
+    type: string
+    default: postgres
+    description: The database postgres creates.
+  password_env:
+    type: string
+    default: POSTGRES_PASSWORD
+    description: The environment variable (or .env entry) holding the superuser's password.
+provides:
+  postgres:
+    outputs: [host, port, user]
+    secrets: [password]
+outputs:
+  host:
+    value: "{{ .Instance }}"
+    description: The server's address inside the project.
+  port:
+    value: "5432"
+  user:
+    value: "{{ .With.user }}"
+  database:
+    value: "{{ .With.database }}"
+secrets:
+  password:
+    composeSecret: "{{ .Instance }}-password"
+    description: The superuser's password.

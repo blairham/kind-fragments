@@ -67,6 +67,18 @@
       "include-component-in-tag": true,
       "tag-separator": "/"
     },
+    "fragments/postgres": {
+      "release-type": "simple",
+      "component": "postgres",
+      "include-component-in-tag": true,
+      "tag-separator": "/"
+    },
+    "fragments/postgres-exporter": {
+      "release-type": "simple",
+      "component": "postgres-exporter",
+      "include-component-in-tag": true,
+      "tag-separator": "/"
+    },
     "fragments/kafka-ui": {
       "release-type": "simple",
       "component": "kafka-ui",
