@@ -12,8 +12,12 @@ inputs:
     description: The database the exporter connects to.
   sslmode:
     type: string
-    default: disable
-    description: libpq's sslmode for the connection (disable, require, verify-ca, verify-full).
+    default: prefer
+    description: >-
+      libpq's sslmode for the connection. prefer (the default, as in libpq) tries TLS and falls
+      back to plaintext, so it reaches both a postgres fragment, which serves no TLS, and an RDS for
+      PostgreSQL 15 or later, which refuses plaintext (rds.force_ssl). The server is not
+      authenticated; verify-ca or verify-full does that, given its CA. Also disable or require.
 requires:
   db:
     provides: postgres
