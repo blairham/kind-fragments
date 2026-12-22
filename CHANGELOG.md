@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/blairham/kind-fragments/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Added
+
+* **render:** require a capability rather than a named fragment ([#11](https://github.com/blairham/kind-fragments/issues/11)) ([ccc4e65](https://github.com/blairham/kind-fragments/commit/ccc4e65222a3f99047cd6f77b2d120f303088eab))
+
 ## [0.2.0](https://github.com/blairham/kind-fragments/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
