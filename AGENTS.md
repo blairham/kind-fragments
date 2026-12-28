@@ -4,6 +4,14 @@ Guidance for AI coding agents working in this repo. `CLAUDE.md` imports it.
 
 ## Project overview
 
+**Two generations live here.** `stack/<name>/fragment.yaml` are stack-fragments fragments
+(`stack-fragments/v1alpha1`), the current format: each released by release-please at
+`stack/<name>/vX.Y.Z` and published signed to `ghcr.io/blairham/fragments/<name>` by
+`publish-stack-fragment.yml` (stack-fragments' `pack -sign`). `stack/fragments_test.go` resolves
+every one with stack-fragments and validates the merged stack with stack-spec; a new fragment is
+added to its list. Everything below (the source plugin and `fragments/`) is **deprecated**: kept
+published and working until kind-compose drops its source plugin kind, and changed only for fixes.
+
 kind-compose's fragments **source plugin**. kind-compose starts the binary through HashiCorp
 go-plugin (gRPC, `kind-compose/pkg/plugin.SourceHandshake`) and calls `Inspect` and `Render`; the
 contract is `proto/kindcompose/source/v1/source.proto` and `docs/design-fragments.md` in

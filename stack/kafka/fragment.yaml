@@ -1,0 +1,60 @@
+apiVersion: stack-fragments/v1alpha1
+kind: Fragment
+name: kafka
+description: >-
+  Apache Kafka, one broker, at kafka:9092, coordinating through the zookeeper fragment. Topics
+  are created once the broker is ready by a one-shot service, kafka-topics.
+inputs:
+  topics:
+    type: list
+    default: []
+    description: Topics to create once the broker is ready.
+  partitions:
+    type: int
+    default: 1
+    description: Partitions per topic, and the broker's default.
+  heap:
+    type: string
+    default: 512m
+    description: The broker's JVM heap, minimum and maximum.
+requires:
+  - source: self
+    path: stack/zookeeper
+    with: {tick_ms: 3000}
+stack:
+  services:
+    kafka:
+      image: confluentinc/cp-kafka:7.7.1
+      environment:
+        KAFKA_BROKER_ID: "1"
+        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+        KAFKA_NUM_PARTITIONS: "${input:partitions}"
+        KAFKA_HEAP_OPTS: "-Xmx${input:heap} -Xms${input:heap}"
+      ports:
+        - {name: broker, container: 9092}
+      readiness:
+        exec: [kafka-broker-api-versions, --bootstrap-server, localhost:9092]
+        interval: 5s
+        timeout: 10s
+        retries: 30
+      volumes:
+        - {type: volume, source: kafka-data, target: /var/lib/kafka/data}
+    # cp-kafka creates no topics from its environment: this creates them once
+    # the broker is ready, and exits. TOPICS is the list joined with commas;
+    # the trailing comma makes the token text rather than the list itself.
+    kafka-topics:
+      image: confluentinc/cp-kafka:7.7.1
+      dependsOn:
+        kafka: {condition: ready}
+      environment:
+        TOPICS: "${input:topics},"
+        PARTITIONS: "${input:partitions}"
+      command:
+        - sh
+        - -c
+        - >-
+          for t in $(echo "$TOPICS" | tr , ' '); do
+          kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists
+          --topic "$t" --partitions "$PARTITIONS" || exit 1; done

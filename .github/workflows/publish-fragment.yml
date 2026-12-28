@@ -36,7 +36,10 @@ jobs:
   publish:
     name: Publish
     # Only a fragment's own release; vX.Y.Z is the plugin's.
-    if: github.event_name != 'release' || !startsWith(github.ref, 'refs/tags/v')
+    # A stack fragment's release (stack/<name>/vX.Y.Z) is publish-stack-fragment.yml's.
+    if: >-
+      github.event_name != 'release' ||
+      (!startsWith(github.ref, 'refs/tags/v') && !startsWith(github.ref, 'refs/tags/stack/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read

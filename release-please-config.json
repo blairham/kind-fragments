@@ -59,7 +59,42 @@
   ],
   "packages": {
     ".": {
-      "exclude-paths": ["fragments"]
+      "exclude-paths": ["fragments", "stack"]
+    },
+    "stack/zookeeper": {
+      "release-type": "simple",
+      "component": "stack/zookeeper",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "initial-version": "0.1.0"
+    },
+    "stack/kafka": {
+      "release-type": "simple",
+      "component": "stack/kafka",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "initial-version": "0.1.0"
+    },
+    "stack/kafka-ui": {
+      "release-type": "simple",
+      "component": "stack/kafka-ui",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "initial-version": "0.1.0"
+    },
+    "stack/postgres": {
+      "release-type": "simple",
+      "component": "stack/postgres",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "initial-version": "0.1.0"
+    },
+    "stack/postgres-exporter": {
+      "release-type": "simple",
+      "component": "stack/postgres-exporter",
+      "include-component-in-tag": true,
+      "tag-separator": "/",
+      "initial-version": "0.1.0"
     },
     "fragments/kafka": {
       "release-type": "simple",

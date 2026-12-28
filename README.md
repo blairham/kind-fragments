@@ -17,6 +17,45 @@ These are not the Compose specification's *fragments* (YAML anchors and aliases 
 kind-compose fragment is a published, versioned artifact that kind-compose resolves, verifies and
 pins.
 
+## Stack fragments (the new format)
+
+> **The `fragments/` tree and this source plugin are deprecated.** Fragments moved to
+> [stack-fragments](https://github.com/blairham/stack-fragments), and this repository now holds its
+> content too: the same services, in the stack-fragments format, under `stack/`. The old fragments
+> stay published and keep working for projects that have not moved yet.
+
+| Fragment | Services | Notes |
+|---|---|---|
+| [`zookeeper`](stack/zookeeper/fragment.yaml) | `zookeeper` | |
+| [`kafka`](stack/kafka/fragment.yaml) | `kafka`, `kafka-topics` | requires `zookeeper`; `topics` are created by the one-shot `kafka-topics` |
+| [`kafka-ui`](stack/kafka-ui/fragment.yaml) | `kafka-ui` | `bootstrap` defaults to the `kafka` fragment's |
+| [`postgres`](stack/postgres/fragment.yaml) | `postgres` | the password is a secret, `password_secret` |
+| [`postgres-exporter`](stack/postgres-exporter/fragment.yaml) | `postgres-exporter` | the server defaults to the `postgres` fragment's |
+
+Each is released on its own, by release-please, at `stack/<name>/vX.Y.Z`, and published signed to
+`ghcr.io/blairham/fragments/<name>` by `publish-stack-fragment.yml`. A stack uses one from git or
+from the registry:
+
+```yaml
+registries:
+  kind-fragments:
+    template: oci://ghcr.io/blairham/fragments/{name}
+    issuer: https://token.actions.githubusercontent.com
+    identity: https://github.com/blairham/kind-fragments/.github/workflows/publish-stack-fragment.yml@refs/tags/stack/{name}/v{version}
+use:
+  - source: kind-fragments/kafka
+    version: ^0.1
+    with: {topics: [orders]}
+  - source: https://github.com/blairham/kind-fragments//stack/postgres
+    version: ^0.1
+```
+
+What the old format had and this one does not (features, outputs, capabilities and templates)
+is recorded in stack-fragments'
+[RFC 0001](https://github.com/blairham/stack-fragments/blob/main/docs/rfcs/0001-fragment-format.md):
+an optional part is a fragment of its own (`kafka-ui`), and a fragment that may talk to a service
+a target provides takes its address as an input rather than requiring it.
+
 ## Why
 
 Every project that needs Kafka or Postgres otherwise keeps its own copy of the service definition,

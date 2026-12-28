@@ -1,0 +1,41 @@
+apiVersion: stack-fragments/v1alpha1
+kind: Fragment
+name: postgres
+description: >-
+  PostgreSQL, one server, at postgres:5432. The superuser's password is a secret the stack's
+  engine supplies (password_secret), so the value never enters the stack.
+inputs:
+  version:
+    type: string
+    default: "17"
+    description: The postgres image tag (a major version).
+  user:
+    type: string
+    default: postgres
+    description: The superuser postgres creates.
+  database:
+    type: string
+    default: postgres
+    description: The database postgres creates.
+  password_secret:
+    type: string
+    default: postgres-password
+    description: The secret holding the superuser's password.
+stack:
+  services:
+    postgres:
+      image: "postgres:${input:version}-alpine"
+      environment:
+        POSTGRES_USER: "${input:user}"
+        POSTGRES_DB: "${input:database}"
+      secrets:
+        POSTGRES_PASSWORD: {ref: "${input:password_secret}"}
+      ports:
+        - {name: postgres, container: 5432}
+      readiness:
+        exec: [pg_isready, -U, "${input:user}", -d, "${input:database}"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+      volumes:
+        - {type: volume, source: postgres-data, target: /var/lib/postgresql/data}

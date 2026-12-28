@@ -1,0 +1,21 @@
+apiVersion: stack-fragments/v1alpha1
+kind: Fragment
+name: zookeeper
+description: Apache ZooKeeper, one node, at zookeeper:2181.
+inputs:
+  tick_ms:
+    type: int
+    default: 2000
+    description: The basic time unit, in milliseconds.
+stack:
+  services:
+    zookeeper:
+      image: zookeeper:3.9
+      environment:
+        ZOO_TICK_TIME: "${input:tick_ms}"
+      ports:
+        - {name: client, container: 2181}
+      readiness:
+        exec: [zkServer.sh, status]
+        interval: 5s
+        retries: 30
