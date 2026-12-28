@@ -41,7 +41,7 @@ concurrency:
 env:
   # The stack-fragments release whose pack publishes; go.sum's checksum
   # database pins its content.
-  STACK_FRAGMENTS: github.com/blairham/stack-fragments/cmd/stack-fragments@v0.1.0
+  STACK_FRAGMENTS: github.com/blairham/stack-fragments/cmd/stack-fragments@v0.1.1
   TARGET: oci://ghcr.io/blairham/fragments
 
 jobs:
