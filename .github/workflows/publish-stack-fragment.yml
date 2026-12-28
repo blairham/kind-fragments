@@ -17,6 +17,14 @@ name: Publish stack fragment
 # A signed pack publishes only what its own tag released: a requirement
 # (kafka's zookeeper) must already be published unchanged. When one release
 # PR releases both, the requirer's run waits for the requirement's.
+#
+# Publish jobs run in parallel and never write the namespace's index (pack
+# -no-index): several runs writing it at once lose each other's entries.
+# The index job is the only writer. It runs under one repository-wide
+# concurrency group, rebuilds the index from the registry with every
+# stack/* name, then builds the static catalog from it and deploys that to
+# GitHub Pages. A run that GitHub drops while another waits loses nothing:
+# the waiting run rebuilds everything published so far.
 on:
   release:
     types: [published]
@@ -32,7 +40,7 @@ concurrency:
 env:
   # The stack-fragments release whose pack publishes; go.sum's checksum
   # database pins its content.
-  STACK_FRAGMENTS: github.com/blairham/stack-fragments/cmd/stack-fragments@v0.0.0
+  STACK_FRAGMENTS: github.com/blairham/stack-fragments/cmd/stack-fragments@v0.1.0
   TARGET: oci://ghcr.io/blairham/fragments
 
 jobs:
@@ -87,7 +95,7 @@ jobs:
           # Wait (up to 30 minutes) for a requirement released in the same
           # batch to be published by its own run.
           for attempt in $(seq 30); do
-            if "$RUNNER_TEMP/stack-fragments" pack -to="$TARGET" -version="$VERSION" -sign \
+            if "$RUNNER_TEMP/stack-fragments" pack -to="$TARGET" -version="$VERSION" -sign -no-index \
                 -repo-root=. "$file" 2>"$RUNNER_TEMP/err"; then
               exit 0
             fi
@@ -98,3 +106,64 @@ jobs:
           done
           echo "::error::a requirement was never published"
           exit 1
+
+  index:
+    name: Index and catalog
+    needs: publish
+    runs-on: ubuntu-latest
+    # The only writer of the namespace's index, one run at a time across
+    # the repository.
+    concurrency:
+      group: stack-fragments-index
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write # write the index to ghcr.io
+      pages: write # deploy the catalog
+      id-token: write # prove the deployment's origin to Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Log in to ghcr.io
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Rebuild the index
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP" go install "$STACK_FRAGMENTS"
+          # A registry cannot list its repositories, so name every fragment:
+          # one the index has lost comes back.
+          names=()
+          for f in stack/*/fragment.yaml; do
+            names+=("$(basename "$(dirname "$f")")")
+          done
+          "$RUNNER_TEMP/stack-fragments" index rebuild "$TARGET" "${names[@]}"
+
+      - name: Build the catalog
+        run: |
+          set -euo pipefail
+          # Every version must verify as this workflow at its tag, or the
+          # build fails rather than show it as signed.
+          "$RUNNER_TEMP/stack-fragments" catalog -out "$RUNNER_TEMP/site" \
+            -title kind-fragments -alias kind-fragments \
+            -issuer https://token.actions.githubusercontent.com \
+            -identity 'https://github.com/blairham/kind-fragments/.github/workflows/publish-stack-fragment.yml@refs/tags/stack/{name}/v{version}' \
+            "$TARGET"
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
