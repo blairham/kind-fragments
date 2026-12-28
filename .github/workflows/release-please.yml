@@ -50,6 +50,19 @@ jobs:
           token: ${{ steps.app.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # A fragment's own releases (<name>/vX.Y.Z, stack/<name>/vX.Y.Z) are
+      # created after the root's in one batch and would take Latest from it.
+      - name: Keep the root release marked Latest
+        if: steps.release.outputs.releases_created == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 \
+            --json tagName --jq '[.[].tagName | select(test("^v[0-9]"))] | first')
+          if [ -n "$tag" ] && [ "$tag" != null ]; then
+            gh release edit "$tag" --latest
+          fi
 
   release:
     name: Release
