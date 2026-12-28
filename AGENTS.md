@@ -13,7 +13,10 @@ rebuild` with every `stack/*` name, builds the static catalog (`catalog`, every 
 as that workflow at its tag) and deploys it to GitHub Pages at
 `https://blairham.github.io/kind-fragments/`. A new fragment needs nothing there: the job finds it
 under `stack/`. Dispatching the workflow on `main` runs that job alone; a dispatch on a tag runs
-the workflow file as it was at that tag. `stack/fragments_test.go` resolves
+the workflow file as it was at that tag. **Not yet proven:** so far the index job has run only as
+a dispatch on `main` (the `stack/*/v0.1.0` tags predate it), so the next fragment release is the
+first run of a publish followed by the index job. Check that run: the new version in the index
+and on the catalog. Then delete this note. `stack/fragments_test.go` resolves
 every one with stack-fragments and validates the merged stack with stack-spec; a new fragment is
 added to its list. Everything below (the source plugin and `fragments/`) is **deprecated**: kept
 published for kind-compose 0.19 and earlier and changed only for fixes. kind-compose 0.20 drops the
