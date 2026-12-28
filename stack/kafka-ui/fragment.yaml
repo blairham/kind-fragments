@@ -1,0 +1,29 @@
+apiVersion: stack-fragments/v1alpha1
+kind: Fragment
+name: kafka-ui
+description: >-
+  kafka-ui, a web UI for one Kafka cluster, at kafka-ui:8080. It requires no Kafka of its own: the
+  cluster may be the kafka fragment's (the default bootstrap) or one a target provides. It retries
+  until the bootstrap answers.
+inputs:
+  cluster:
+    type: string
+    default: kafka
+    description: The cluster's display name.
+  bootstrap:
+    type: string
+    default: kafka:9092
+    description: The cluster's bootstrap address.
+stack:
+  services:
+    kafka-ui:
+      image: provectuslabs/kafka-ui:v0.7.2
+      environment:
+        KAFKA_CLUSTERS_0_NAME: "${input:cluster}"
+        KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "${input:bootstrap}"
+      ports:
+        - {name: http, container: 8080}
+      readiness:
+        http: {port: http, path: /actuator/health}
+        interval: 5s
+        retries: 30

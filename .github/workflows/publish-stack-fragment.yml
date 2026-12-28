@@ -1,0 +1,100 @@
+name: Publish stack fragment
+
+# Publishes each stack fragment release, a stack/<name>/vX.Y.Z tag that
+# release-please makes, to ghcr.io/blairham/fragments/<name> at X.Y.Z with
+# stack-fragments' pack, signed keylessly by this workflow at the tag. A
+# consumer trusts the namespace with
+#
+#   registries:
+#     kind-fragments:
+#       template: oci://ghcr.io/blairham/fragments/{name}
+#       issuer: https://token.actions.githubusercontent.com
+#       identity: https://github.com/blairham/kind-fragments/.github/workflows/publish-stack-fragment.yml@refs/tags/stack/{name}/v{version}
+#
+# It runs on the release's published event, so it runs at the tag. The same
+# fragments resolve from git as well, from this repository at those tags.
+#
+# A signed pack publishes only what its own tag released: a requirement
+# (kafka's zookeeper) must already be published unchanged. When one release
+# PR releases both, the requirer's run waits for the requirement's.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-stack-fragment-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The stack-fragments release whose pack publishes; go.sum's checksum
+  # database pins its content.
+  STACK_FRAGMENTS: github.com/blairham/stack-fragments/cmd/stack-fragments@v0.0.0
+  TARGET: oci://ghcr.io/blairham/fragments
+
+jobs:
+  publish:
+    name: Publish
+    if: github.event_name != 'release' || startsWith(github.ref, 'refs/tags/stack/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write # keyless signing, as this workflow at the tag
+    steps:
+      - name: The run is on a stack fragment's tag
+        id: tag
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$REF" =~ ^refs/tags/stack/([a-z0-9][a-z0-9-]*)/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::run this on a stack fragment's release tag (stack/<name>/vX.Y.Z), not $REF: the signature names the ref it ran on"
+            exit 1
+          fi
+          echo "name=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
+          echo "version=${BASH_REMATCH[2]}" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Log in to ghcr.io
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Pack, publish and sign
+        env:
+          NAME: ${{ steps.tag.outputs.name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          file="stack/$NAME/fragment.yaml"
+          if [ ! -f "$file" ]; then
+            echo "::error::$file does not exist at this tag"
+            exit 1
+          fi
+          GOBIN="$RUNNER_TEMP" go install "$STACK_FRAGMENTS"
+          # Wait (up to 30 minutes) for a requirement released in the same
+          # batch to be published by its own run.
+          for attempt in $(seq 30); do
+            if "$RUNNER_TEMP/stack-fragments" pack -to="$TARGET" -version="$VERSION" -sign \
+                -repo-root=. "$file" 2>"$RUNNER_TEMP/err"; then
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/err" >&2
+            grep -q 'requirement not released' "$RUNNER_TEMP/err" || exit 1
+            echo "attempt $attempt: a requirement is not published yet; waiting"
+            sleep 60
+          done
+          echo "::error::a requirement was never published"
+          exit 1

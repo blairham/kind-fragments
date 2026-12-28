@@ -1,0 +1,51 @@
+apiVersion: stack-fragments/v1alpha1
+kind: Fragment
+name: postgres-exporter
+description: >-
+  Prometheus's postgres exporter for one PostgreSQL server, serving metrics at
+  postgres-exporter:9187/metrics. It requires no database of its own: the server may be the
+  postgres fragment's (the defaults) or one a target provides. It reports pg_up 0 until the
+  server answers.
+inputs:
+  host:
+    type: string
+    default: postgres
+    description: The server's address.
+  port:
+    type: int
+    default: 5432
+    description: The server's port.
+  user:
+    type: string
+    default: postgres
+    description: The user the exporter connects as.
+  database:
+    type: string
+    default: postgres
+    description: The database the exporter connects to.
+  password_secret:
+    type: string
+    default: postgres-password
+    description: The secret holding the user's password.
+  sslmode:
+    type: string
+    default: prefer
+    description: >-
+      libpq's sslmode. prefer (libpq's default) tries TLS and falls back to plaintext, so it reaches
+      both the postgres fragment, which serves no TLS, and a managed server that refuses plaintext.
+      The server is not authenticated; verify-ca or verify-full does that, given its CA.
+stack:
+  services:
+    postgres-exporter:
+      image: prometheuscommunity/postgres-exporter:v0.21.1
+      environment:
+        DATA_SOURCE_URI: "${input:host}:${input:port}/${input:database}?sslmode=${input:sslmode}"
+        DATA_SOURCE_USER: "${input:user}"
+      secrets:
+        DATA_SOURCE_PASS: {ref: "${input:password_secret}"}
+      ports:
+        - {name: metrics, container: 9187}
+      readiness:
+        http: {port: metrics, path: /metrics}
+        interval: 5s
+        retries: 30
