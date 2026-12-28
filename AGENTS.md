@@ -12,7 +12,8 @@ one run at a time across the repository, is the namespace index's only writer: i
 rebuild` with every `stack/*` name, builds the static catalog (`catalog`, every version verified
 as that workflow at its tag) and deploys it to GitHub Pages at
 `https://blairham.github.io/kind-fragments/`. A new fragment needs nothing there: the job finds it
-under `stack/`. `stack/fragments_test.go` resolves
+under `stack/`. Dispatching the workflow on `main` runs that job alone; a dispatch on a tag runs
+the workflow file as it was at that tag. `stack/fragments_test.go` resolves
 every one with stack-fragments and validates the merged stack with stack-spec; a new fragment is
 added to its list. Everything below (the source plugin and `fragments/`) is **deprecated**: kept
 published and working until kind-compose drops its source plugin kind, and changed only for fixes.

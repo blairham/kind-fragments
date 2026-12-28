@@ -24,7 +24,8 @@ name: Publish stack fragment
 # concurrency group, rebuilds the index from the registry with every
 # stack/* name, then builds the static catalog from it and deploys that to
 # GitHub Pages. A run that GitHub drops while another waits loses nothing:
-# the waiting run rebuilds everything published so far.
+# the waiting run rebuilds everything published so far. To rebuild the
+# index and the catalog without publishing, dispatch this workflow on main.
 on:
   release:
     types: [published]
@@ -46,7 +47,10 @@ env:
 jobs:
   publish:
     name: Publish
-    if: github.event_name != 'release' || startsWith(github.ref, 'refs/tags/stack/')
+    # A release publishes its stack fragment; a dispatch on a tag
+    # republishes it. A dispatch on a branch only rebuilds the index and
+    # the catalog.
+    if: startsWith(github.ref, 'refs/tags/stack/') || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -110,6 +114,11 @@ jobs:
   index:
     name: Index and catalog
     needs: publish
+    # After a publish, or on its own for a dispatch on a branch (main: the
+    # Pages environment deploys from main and stack/*/v* tags).
+    if: >-
+      always() && (needs.publish.result == 'success' ||
+      (needs.publish.result == 'skipped' && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     # The only writer of the namespace's index, one run at a time across
     # the repository.
