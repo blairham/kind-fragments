@@ -16,7 +16,8 @@ under `stack/`. Dispatching the workflow on `main` runs that job alone; a dispat
 the workflow file as it was at that tag. `stack/fragments_test.go` resolves
 every one with stack-fragments and validates the merged stack with stack-spec; a new fragment is
 added to its list. Everything below (the source plugin and `fragments/`) is **deprecated**: kept
-published and working until kind-compose drops its source plugin kind, and changed only for fixes.
+published for kind-compose 0.19 and earlier and changed only for fixes. kind-compose 0.20 drops the
+source plugin kind, and the index marks every version of the plugin deprecated.
 
 kind-compose's fragments **source plugin**. kind-compose starts the binary through HashiCorp
 go-plugin (gRPC, `kind-compose/pkg/plugin.SourceHandshake`) and calls `Inspect` and `Render`; the

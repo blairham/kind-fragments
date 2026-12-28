@@ -11,7 +11,8 @@ kind-compose's **fragments** source plugin. A fragment is a service definition i
 (Kafka, Postgres, ZooKeeper, ...), so every project that needs the service pulls one definition
 instead of keeping a copy. A project names the fragments it uses in `kind-compose.yml`, and
 kind-compose hands them to this plugin, which renders them into ordinary compose services. The
-design is kind-compose's [`docs/design-fragments.md`](https://github.com/blairham/kind-compose/blob/main/docs/design-fragments.md).
+design is kind-compose's [`docs/design-fragments.md`](https://github.com/blairham/kind-compose/blob/v0.19.0/docs/design-fragments.md)
+(as of v0.19.0, the last release with source plugins).
 
 These are not the Compose specification's *fragments* (YAML anchors and aliases within one file). A
 kind-compose fragment is a published, versioned artifact that kind-compose resolves, verifies and
@@ -23,6 +24,12 @@ pins.
 > [stack-fragments](https://github.com/blairham/stack-fragments), and this repository now holds its
 > content too: the same services, in the stack-fragments format, under `stack/`. The old fragments
 > stay published and keep working for projects that have not moved yet.
+>
+> **kind-compose 0.20 retires this source plugin.** It removes the source plugin kind, and with it
+> `fragments:`, `presets:`, `patches:`, `requires.sources` and `kind-compose.local.yml`; a project
+> that still has them is refused with an error naming the replacement. Move each fragment instance
+> to `use:` (stack fragments, below) before upgrading, or stay on kind-compose 0.19. The index marks
+> every version of `kind-compose/source/fragments` deprecated.
 
 | Fragment | Services | Notes |
 |---|---|---|
