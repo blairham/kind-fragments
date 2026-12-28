@@ -50,6 +50,16 @@ use:
     version: ^0.1
 ```
 
+**Browse them** in the catalog at <https://blairham.github.io/kind-fragments/>: each fragment's
+inputs, requirements, versions and verified signer, and a `use:` snippet to copy. It is a static
+site rebuilt after every publish. From a terminal, with nothing but the registry:
+
+```sh
+go install github.com/blairham/stack-fragments/cmd/stack-fragments@latest
+stack-fragments list ghcr.io/blairham/fragments
+stack-fragments show ghcr.io/blairham/fragments/kafka
+```
+
 What the old format had and this one does not (features, outputs, capabilities and templates)
 is recorded in stack-fragments'
 [RFC 0001](https://github.com/blairham/stack-fragments/blob/main/docs/rfcs/0001-fragment-format.md):
